@@ -1,0 +1,55 @@
+; Code Composer Project File, Version 2.0 (do not modify or remove this line)
+
+[Project Settings]
+ProjectDir="I:\Programs\Original\PMSM\CM580S\Motor\CM580s_170509\CM580s_Lib\"
+ProjectType=Library
+CPUFamily=TMS320C28XX
+Tool="Archiver"
+Tool="Compiler"
+Tool="CustomBuilder"
+Tool="DspBiosBuilder"
+Config="Debug"
+Config="Release"
+
+[Source Files]
+Source="..\01_system\DSP2803x_CodeStartBranch.asm"
+Source="..\01_system\DSP2803x_CpuTimers.c"
+Source="..\01_system\DSP2803x_CSMPasswords.asm"
+Source="..\01_system\DSP2803x_GlobalVariableDefs.c"
+Source="..\01_system\main.c"
+Source="..\01_system\mainInit_2803x.c"
+Source="..\02_motor\encoder\MotorEncoder.c"
+Source="..\02_motor\encoder\MotorSpeed.c"
+Source="..\02_motor\main_public\MotorCarrier.c"
+Source="..\02_motor\main_public\MotorConstant.c"
+Source="..\02_motor\main_public\MotorCurrentTransform.c"
+Source="..\02_motor\main_public\MotorDataExchange.c"
+Source="..\02_motor\main_public\MotorDebug.c"
+Source="..\02_motor\main_public\MotorInfoCollect.c"
+Source="..\02_motor\main_public\MotorInvProtect.c"
+Source="..\02_motor\main_public\MotorMain.c"
+Source="..\02_motor\main_public\MotorParChange.c"
+Source="..\02_motor\main_public\MotorPublicCal.c"
+Source="..\02_motor\main_public\MotorVar.c"
+Source="..\02_motor\para_estimation\MotorParEst.c"
+Source="..\02_motor\para_estimation\MotorPmsmParEst.c"
+Source="..\02_motor\pwm\MotorPWM.c"
+Source="..\02_motor\vc\MotorPmsmMain.c"
+Source="..\02_motor\vc\MotorVCMain.c"
+Source="..\02_motor\vc\PM_svc\MotorIPMSVC.c"
+Source="..\02_motor\vf\MotorVF.c"
+Source="..\04_subprogram\ASMSubPrg.asm"
+Source="..\04_subprogram\SubPrg.c"
+
+["Archiver" Settings: "Debug"]
+Options=-r -o".\Debug\CM580s_Lib.lib"
+
+["Archiver" Settings: "Release"]
+Options=-r -o".\Release\CM580s_Lib.lib"
+
+["Compiler" Settings: "Debug"]
+Options=-g -q -o3 -fr"$(Proj_dir)\..\05_public\obj\28035_motor_obj" -i"$(Proj_dir)\..\05_public\28035_header" -i"$(Proj_dir)\..\05_public\motor_header" -i"$(Proj_dir)\..\05_public\function_header" -d"_DEBUG" -d"CHIP_2808L" -d"LARGE_MODEL" -ml -mt -v28
+
+["Compiler" Settings: "Release"]
+Options=-pdsw225 -o3 -fr"$(Proj_dir)\Release" -d"LARGE_MODEL" -ml -v28
+

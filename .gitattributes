@@ -1,0 +1,4 @@
+# Preserve legacy source encodings and original line endings.
+* -text
+*.obj binary
+*.lib binary

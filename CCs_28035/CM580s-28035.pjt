@@ -1,0 +1,96 @@
+; Code Composer Project File, Version 2.0 (do not modify or remove this line)
+
+[Project Settings]
+ProjectDir="I:\Programs\Original\PMSM\CM580S\Motor\CM580s_170509\CCs_28035\"
+ProjectType=Executable
+CPUFamily=TMS320C28XX
+Tool="Compiler"
+Tool="CustomBuilder"
+Tool="DspBiosBuilder"
+Tool="Linker"
+Config="Debug"
+Config="Release"
+
+[Source Files]
+Source="..\01_system\DSP2803x_CodeStartBranch.asm"
+Source="..\01_system\DSP2803x_CpuTimers.c"
+Source="..\01_system\DSP2803x_CSMPasswords.asm"
+Source="..\01_system\DSP2803x_GlobalVariableDefs.c"
+Source="..\01_system\main.c"
+Source="..\01_system\mainInit_2803x.c"
+Source="..\02_motor\encoder\MotorEncoder.c"
+Source="..\02_motor\encoder\MotorSpeed.c"
+Source="..\02_motor\main_public\MotorCarrier.c"
+Source="..\02_motor\main_public\MotorConstant.c"
+Source="..\02_motor\main_public\MotorCurrentTransform.c"
+Source="..\02_motor\main_public\MotorDataExchange.c"
+Source="..\02_motor\main_public\MotorDebug.c"
+Source="..\02_motor\main_public\MotorInfoCollect.c"
+Source="..\02_motor\main_public\MotorInvProtect.c"
+Source="..\02_motor\main_public\MotorMain.c"
+Source="..\02_motor\main_public\MotorParChange.c"
+Source="..\02_motor\main_public\MotorPublicCal.c"
+Source="..\02_motor\main_public\MotorVar.c"
+Source="..\02_motor\para_estimation\MotorParEst.c"
+Source="..\02_motor\para_estimation\MotorPmsmParEst.c"
+Source="..\02_motor\pwm\MotorPWM.c"
+Source="..\02_motor\vc\MotorPmsmMain.c"
+Source="..\02_motor\vc\MotorVCMain.c"
+Source="..\02_motor\vc\PM_svc\MotorIPMSVC.c"
+Source="..\02_motor\vf\MotorVF.c"
+Source="..\04_subprogram\ASMSubPrg.asm"
+Source="..\04_subprogram\SubPrg.c"
+Source="..\06_Obj\28035_function_obj\DSP2803x_usDelay.obj"
+Source="..\06_Obj\28035_function_obj\FunCanlink.obj"
+Source="..\06_Obj\28035_function_obj\FunCANlinkEx.obj"
+Source="..\06_Obj\28035_function_obj\FunComm.obj"
+Source="..\06_Obj\28035_function_obj\FunCommon.obj"
+Source="..\06_Obj\28035_function_obj\Fundspcan.obj"
+Source="..\06_Obj\28035_function_obj\FunEeprom.obj"
+Source="..\06_Obj\28035_function_obj\FunError.obj"
+Source="..\06_Obj\28035_function_obj\FunFcDeal.obj"
+Source="..\06_Obj\28035_function_obj\FunFrqSrc.obj"
+Source="..\06_Obj\28035_function_obj\FunFrqSrc_pid.obj"
+Source="..\06_Obj\28035_function_obj\FunFuncCode.obj"
+Source="..\06_Obj\28035_function_obj\FunInterface.obj"
+Source="..\06_Obj\28035_function_obj\FunInvPara.obj"
+Source="..\06_Obj\28035_function_obj\FunIo.obj"
+Source="..\06_Obj\28035_function_obj\FunMain.obj"
+Source="..\06_Obj\28035_function_obj\FunMenu.obj"
+Source="..\06_Obj\28035_function_obj\FunModbus.obj"
+Source="..\06_Obj\28035_function_obj\FunMotorFc.obj"
+Source="..\06_Obj\28035_function_obj\FunOsc.obj"
+Source="..\06_Obj\28035_function_obj\FunP2p.obj"
+Source="..\06_Obj\28035_function_obj\FunPLC.obj"
+Source="..\06_Obj\28035_function_obj\FunRunSrc.obj"
+Source="..\06_Obj\28035_function_obj\FunRunSrcAccDecFrq.obj"
+Source="..\06_Obj\28035_function_obj\FunTorqueCtrl.obj"
+Source="..\06_Obj\28035_function_obj\FunUI.obj"
+Source="..\06_Obj\28035_function_obj\FunVF.obj"
+Source="..\05_public\common\DSP28035Peripheral.cmd"
+Source="..\05_public\common\F28035.cmd"
+
+["Compiler" Settings: "Debug"]
+Options=-g -q -o3 -fr"$(Proj_dir)\..\05_public\obj\28035_motor_obj" -i"$(Proj_dir)\..\05_public\28035_header" -i"$(Proj_dir)\..\05_public\motor_header" -i"$(Proj_dir)\..\05_public\function_header" -d"_DEBUG" -d"CHIP_2808L" -d"LARGE_MODEL" -ml -mt -v28
+
+["Compiler" Settings: "Release"]
+Options=-pdsw225 -o3 -fr"$(Proj_dir)\Release" -d"LARGE_MODEL" -ml -v28
+
+["Linker" Settings: "Debug"]
+Options=-c -m".\Debug\CM580s-28035.map" -o".\Debug\CM580s-28035.out" -w -x
+
+["Linker" Settings: "Release"]
+Options=-c -m".\Release\CM580s-28035.map" -o".\Release\CM580s-28035.out" -w -x
+
+["..\05_public\common\DSP28035Peripheral.cmd" Settings: "Debug"]
+LinkOrder=1
+
+["..\05_public\common\DSP28035Peripheral.cmd" Settings: "Release"]
+LinkOrder=1
+
+["..\05_public\common\F28035.cmd" Settings: "Debug"]
+LinkOrder=1
+
+["..\05_public\common\F28035.cmd" Settings: "Release"]
+LinkOrder=1
+
