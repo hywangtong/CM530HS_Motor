@@ -17,7 +17,9 @@
 #include "MotorEncoder.h"
 
 /* Private variables ---------------------------------------------------------*/
+// gPGData  编码器类型、位置反馈及异常标志。
 PG_DATA_STRUCT			gPGData;
+// gRotorSpeed  转子速度的瞬时、滤波及实际使用值。
 ROTOR_SPEED_STRUCT		gRotorSpeed;
 
 /* Private function prototypes -----------------------------------------------*/
@@ -40,8 +42,15 @@ extern  u16 GetRotorTransPos();
 算法：OutPut = LastOne + (Input - LastOne) * Coff
       Coff是必须小于32的值。
 *****************************************************************/
+// 根据上次输出和滤波系数平滑速度。
+// @param LastOne 上一轮滤波输出。
+// @param Input 本轮输入样本。
+// @param Coff 定点滤波系数。
+// @return 叠加滤波增量后的速度值。
 s32 FilterL(s32 LastOne, s32 Input, s32 Coff)
 {
+	// m_Deta  计算中间值，按 Input - LastOne 求得。
+	// m_Add  计算中间值，按 ((s64)m_Deta * (s64)Coff)>>15 求得。
 	s32   m_Deta,m_Add;
 	
 	m_Deta = Input - LastOne;
@@ -60,6 +69,8 @@ s32 FilterL(s32 LastOne, s32 Input, s32 Coff)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 读取锁存捕获计时值 QCTMRLAT。
+// @return ((*EQepRegs).QCTMRLAT)。
 u16 GetQepTimLat(void)
 {
 	return((*EQepRegs).QCTMRLAT);
@@ -72,6 +83,8 @@ u16 GetQepTimLat(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 读取锁存捕获周期 QCPRDLAT。
+// @return ((*EQepRegs).QCPRDLAT)。
 u16 GetQepTimPrdLat(void)
 {
 	return((*EQepRegs).QCPRDLAT);
@@ -84,6 +97,7 @@ u16 GetQepTimPrdLat(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 复位测速历史及计数基准。
 void ResetSpeedGetReg(void)
 {
     gRotorSpeed.Pos              = GetQepCnt();
@@ -103,8 +117,12 @@ void ResetSpeedGetReg(void)
 * Output         : 
 * Return         : None
 *******************************************************************************/
+// 按反馈来源更新转子速度。
 void GetFeedRotorSpeed(void)
 {
+    // m_tempLong  计算中间值，按 (long)gRotorSpeed.SpeedFeedQ12 * gRotorSpeed.TransRatio 求得。
+    // m_Data  计算中间值，按 163840L / (20 + 3*gVCPar.VCSpeedFilter) 求得。
+    // m_SpeedFeed  取自 gRotorSpeed.SpeedFeedFilter>>9。
     s32 m_tempLong,m_Data,m_SpeedFeed;
 
     if(gPGData.PGType == PG_TYPE_RESOLVER)
@@ -158,13 +176,16 @@ void GetFeedRotorSpeed(void)
 * Output         : gRotorSpeed.MSpeed
 * Return         : None
 *******************************************************************************/
+// 通过 QEP 位置及捕获时间求速度。
 void GetFeedSpeedQEP(void)
 {
+    // m_Speed  用于更新 gRotorSpeed.SpeedFeed。
     s32 m_Speed;
     u32 m_QEPCnt;              //当前位置
     u32 m_Time;                //当前时间
     u16 m_CaptureTime;         //捕获单元计数器的锁存值
 	u16 m_CapturePeriod;       //捕获单元锁存值
+	// m_Cnt  测速计数。
 	u16 m_Cnt;	
 
     m_Cnt = 0;
@@ -231,12 +252,23 @@ void GetFeedSpeedQEP(void)
          =P*DetaPos/(DetaTime/DSP_CLOCK*10^6)/(PulseNum*4)/(FullFreq01/100)
          =10^6*100/4*DSP_CLOCK*P*DetaPos/(DetaTime*PulseNum*FullFreq01)
 *******************************************************************************/
+// 把测速结果换算为反馈速度。
+// @param DetaPos 两次采样的位置差。
+// @param DetaTime 两次采样的时间差。
+// @return 由位置差确定符号的速度值，幅值限制为 1 左移 24 位。
 s32 CalFeedSpeed(s16 DetaPos, u32 DetaTime)
 {
+    // m_DetaPos  计算中间值，按 abs(DetaPos) 求得。
     s16 m_DetaPos;
+    // m_Speed  计算中间值，按 (s32)(m_Llong/m_Long) 求得。
     s32 m_Speed;
+    // m_DetaTime  当前计数与上次时隙基准的差。
     u32 m_DetaTime;
+    // m_Long  计算中间值，按 gRotorSpeed.PulseNum * (u32)gBasePar.FullFreq01 求得。
+    // m_Long1  计算中间值，按 (u32)gMotorExtInfo.Poles * (u32)m_DetaPos 求得。
+    // m_Long2  计算中间值，按 (25000000UL * (u32)DSP_CLOCK)/m_DetaTime 求得。
     u32 m_Long,m_Long1,m_Long2;
+    // m_Llong  计算中间值，按 ((u64)m_Long1 * (u64)m_Long2) 求得。
     u64 m_Llong;
 
     m_DetaPos  = abs(DetaPos);
@@ -273,12 +305,19 @@ s32 CalFeedSpeed(s16 DetaPos, u32 DetaTime)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 由 QEP 计数换算实际位置。
 void QEPGetRealPos(void)              
 {
+    // m_QepCnt  用于更新 gIPMPos.QepCntPosCal。
     u32 m_QepCnt;
+    // m_s32  计算中间值，按 (((s32)m_DetaQep<<14) * gMotorExtInfo.Poles + m_RemainAbs) 求得。
     s32 m_s32;
+	// m_DetaQep  计算中间值，按 (s16)(m_QepCnt - gIPMPos.QepBak) 求得。
+	// m_Add  计算中间值，按 m_s32/gPGData.PulseNum 求得。
 	s16	m_DetaQep,m_Add;
+    // m_Remain  速度换算余数。
     static s16 m_Remain = 0;
+    // m_RemainAbs  速度余数的绝对值。
     static s16 m_RemainAbs = 0;	
 
 	m_QepCnt             = GetQepCnt();									//获取QEP计数值
@@ -305,11 +344,17 @@ void QEPGetRealPos(void)
 	旋转变压器获取位置函数，通过SPI读取位置信号,下溢中断中执行
 注意:要求电机极对数是旋变极对数的整数倍，旋变极对数小于等于电机极对数
 *************************************************************/
+// 读取旋变反馈位置。
 void ReadRTPos(void)
 {
+	// m_DetaPos  计算中间值，按 (s16)(m_Pos - gRotorTrans.PosBak) 求得。
 	s16     m_DetaPos;
+    // m_Pos  用于更新 gRotorTrans.PosBak。
     u16     m_Pos;
+    // m_s32  计算中间值，按 ((s32)m_DetaPos * gMotorExtInfo.Poles + gRotorTrans.Remain) 求得。
+    // m_Mod  用于更新 gRotorTrans.PosComp。
     s32     m_s32,m_Mod;
+	// m_DetaTime  当前计数与上次时隙基准的差。
 	u32     m_DetaTime;
 
  	gRotorTrans.ReadPos = GetRotorTransPos();                  // 获取SPI数据(旋变位置)
@@ -344,9 +389,12 @@ void ReadRTPos(void)
 /*************************************************************
 	同步机SVC停机下，通过检测反电动势进行测速函数
 *************************************************************/
+// 计算同步机估算速度。
 void CalPMSpeedEst(void)
 {
+	// m_DetaPos  计算中间值，按 (s16)(m_Pos - gRotorTrans.PosRTBak) 求得。
 	s16     m_DetaPos;
+    // m_Pos  用于更新 gRotorTrans.PosRTBak。
     u16     m_Pos;
 
 	DINT; 
@@ -364,10 +412,14 @@ void CalPMSpeedEst(void)
 /*************************************************************
 	旋转变压器情况下，计算速度函数,最多支持32对极的旋变。
 *************************************************************/
+// 按旋变位置差换算转速。
 void CalRTSpeed(void)
 {
+    // m_Speed  用于更新 gRotorSpeed.SpeedFeed。
     s32     m_Speed;
+    // m_DetaPos  取自 gRotorTrans.DetaPos。
     s16     m_DetaPos;
+    // m_DetaTime  当前计数与上次时隙基准的差。
     u32     m_DetaTime;
     
     DINT;

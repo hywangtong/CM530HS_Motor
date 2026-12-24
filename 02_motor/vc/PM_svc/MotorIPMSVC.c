@@ -13,6 +13,7 @@
 #include "MotorIPMSVC.h"
 
 /* Private variables ---------------------------------------------------------*/
+// gPmsmRotorPosEst  无传感器位置估算的电压电流历史与速度估计。
 PMSM_ROTOR_POS_EST_STRUCT   gPmsmRotorPosEst;
 /* Private function prototypes -----------------------------------------------*/
 void PrepareParForPmsmSvc(void);
@@ -25,6 +26,7 @@ void PmVcOverMagneticControl(void);
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 清除估算器历史并设置低速初值。
 void ResetParForPmsmSvc(void)
 {    
     /*复位同步机SVC用到的变量*/
@@ -78,8 +80,10 @@ void ResetParForPmsmSvc(void)
         
     载波频率的基值可以理解为:2*pi*最大频率 (频率单位0.01Hz)
 *************************************************************/
+// 由电机模型准备位置估算系数。
 void PrepareParForPmsmSvc(void)
 {
+    // m_s32  计算中间值，按 33554432L/gPmsmRotorPosEst.FcSetPer 求得。
     s32 m_s32;
 	
 #if 1
@@ -165,10 +169,22 @@ void PrepareParForPmsmSvc(void)
 				   gPmsmRotorPosEst.SvcRotorPos(Q32) 
 * Return         : None
 *******************************************************************************/
+// 用电压和反馈电流更新转速及位置估计。
 void PmsmSvcCtrl(void)
 {
+    // m_Id  用于更新 gPmsmRotorPosEst.IdLast。
+    // m_Iq  用于更新 gPmsmRotorPosEst.IqLast。
+    // m_Ud  用于更新 gPmsmRotorPosEst.UdLast。
+    // m_Uq  用于更新 gPmsmRotorPosEst.UqLast。
     s16 m_Id,m_Iq,m_Ud,m_Uq;
+    // m_Long  计算中间值，按 ((s32)gMotorExtPer.LD * (s32)gPmsmRotorPosEst.IqLast)>>10 求得。
+    // m_Long1  计算中间值，按 ((s32)gPmsmRotorPosEst.UdLast)<<3 求得。
     s32 m_Long,m_Long1;
+    // m_TDivLqCoef  写入值来自 m_TDivLdCoef。
+    // m_TDivLdCoef  用于更新 m_TDivLqCoef。
+    // m_TsPer  写入值来自 gPmsmRotorPosEst.TsPer/gBasePar.FcSetApply。
+    // m_KiForSpeed  用于更新 m_Long1。
+    // m_KiForEmf  写入值来自 gPmsmRotorPosEst.KiForEmf * (s32)gBasePar.FcSetApply。
     s32 m_TDivLqCoef,m_TDivLdCoef,m_TsPer,m_KiForSpeed,m_KiForEmf;
 
 #if 1
@@ -276,10 +292,19 @@ void PmsmSvcCtrl(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 计算估算器使用的载波参数。
 void PmsmSvcCalFc(void)
 {
+	// m_Freq  计算中间值，按 abs(gMainCmd.FreqSet) 求得。
+	// m_FreqLow  取自 gMotorInfo.Motor_LFreq。
+	// m_FreqHigh  取自 gMotorInfo.Motor_HFreq。
 	s16 m_Freq,m_FreqLow,m_FreqHigh;
+    // m_FcLow  用于更新 m_FcSet。
+    // m_FcHigh  用于更新 m_FcSet。
+    // m_FcSet  取自 m_FcHigh。
+    // m_FcSetlpf  计算中间值，按 gPmsmRotorPosEst.FcSetlpf/100 求得。
     u16 m_FcLow,m_FcHigh,m_FcSet,m_FcSetlpf;
+    // m_Long  用于更新 gPmsmRotorPosEst.SvcSpeedLpfCoef。
     s32 m_Long;
 	m_FcLow = gPmsmRotorPosEst.FcLow * 100;  ///低速载频(F3-29)
 	//m_FcHigh = gBasePar.FcSet * 100;
@@ -350,11 +375,23 @@ void PmsmSvcCalFc(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 生成低速运行所需的励磁电流。
 void PmsmSvcCalImForLowSpeed()
 {
+    // m_Freq  计算中间值，按 abs(gRotorSpeed.SpeedBigFilter) 求得。
+    // m_FreqLow  计算中间值，按 m_FreqZero + m_Data 求得。
+    // m_FreqHigh  计算中间值，按 m_FreqZero + m_Data<<1 求得。
+    // m_IdSet  计算中间值，按 abs(gPmsmRotorPosEst.SvcIdSetForLowSpeed) 求得。
+    // m_IdMax  用于更新 m_IdMaxBrake。
+    // m_FreqZero  计算中间值，按 (u32)gMotorInfo.FreqPer * gPmsmRotorPosEst.AddFluxSwiFre/100 求得。
+    // m_IdMaxBrake  用于更新 m_IdSet。
+    // m_IdMin  用于更新 m_IdSet。
     s16 m_Freq,m_FreqLow,m_FreqHigh,m_IdSet,m_IdMax,m_FreqZero,m_IdMaxBrake,m_IdMin;
+    // m_Long  计算中间值，按 (s32)(m_FreqHigh - m_Freq) * ((s32)m_IdMax-(s32)m_IdMin) 求得。
     s32 m_Long;
+	// m_Data  取自 gMotorInfo.FreqPer>>4。
 	u16 m_Data;
+    // m_Waite  判断条件为 m_Waite > 256。
     static u16 m_Waite = 0;
 
 	m_Freq     = abs(gRotorSpeed.SpeedBigFilter);///Q15, 2^6滤波是否有些偏大???
@@ -448,8 +485,10 @@ void PmsmSvcCalImForLowSpeed()
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 限制永磁电机过励磁量。
 void PmVcOverMagneticControl(void)
 {
+	// m_Data  计算中间值，按 (int)gUDC.uDC - (int)gBrake.VoltageLim 求得。
 	int m_Data;
 
 	if(gVCPar.VcOverExc)  ///F3-15(0,0~200)

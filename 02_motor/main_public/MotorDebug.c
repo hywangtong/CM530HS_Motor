@@ -14,9 +14,13 @@
 
 #ifdef MOTOR_SYSTEM_DEBUG
 
+// gDebugBuffer0  该通道按采样点顺序保存的调试数据。
 long gDebugBuffer0[C_DEBUG_BUFF_SIZE];
+// gDebugBuffer1  该通道按采样点顺序保存的调试数据。
 long gDebugBuffer1[C_DEBUG_BUFF_SIZE];
+// gDebugBuffer2  该通道按采样点顺序保存的调试数据。
 int gDebugBuffer2[C_DEBUG_BUFF_SIZE];
+// gDebugBuffer3  该通道按采样点顺序保存的调试数据。
 int gDebugBuffer3[C_DEBUG_BUFF_SIZE];
 
 
@@ -29,31 +33,65 @@ int gDebugBuffer3[C_DEBUG_BUFF_SIZE];
 
 
 
+// gDebugPoint  多通道调试记录共用的写入位置。
 Uint gDebugPoint = 0;
 
 
 
 Uint    saveRstMem;         // 缓存复位用的变量
+// SaveTmCnt  DebugSaveDeal 中判断条件为 SaveTmCnt >= gTestDataReceive.TestData25。
 Uint    SaveTmCnt;
+// gAsrTorLimGen  发电状态速度环转矩限幅。
+// gAsrTorLimDrive  驱动状态速度环转矩限幅。
+// delta_im_pmsm  永磁电机励磁电流变化。
+// temp3_se  第三路调试暂存量。
 extern int gAsrTorLimGen,gAsrTorLimDrive,delta_im_pmsm,temp3_se;
+// emf_d_svc  无传感器估算的直轴反电势。
+// emf_q_svc  无传感器估算的交轴反电势。
+// Hf_imag_fwd  前向高频电流幅值。
+// Hf_imag  高频电流幅值。
+// EST_THETA  估算电角度。
 extern int emf_d_svc,emf_q_svc,Hf_imag_fwd,Hf_imag,EST_THETA;
+// Hf_wf_iq_flt  滤波后的高频交轴电流。
+// Hf_wf_iq  高频交轴电流。
+// Hf_wf_id_flt  滤波后的高频直轴电流。
+// Hf_wf_id  高频直轴电流。
+// EST_TIME_CNT  估算器计时。
+// VOLT_PHASE_CNT  电压相位计数。
 extern int Hf_wf_iq_flt,Hf_wf_iq,Hf_wf_id_flt,Hf_wf_id,EST_TIME_CNT,VOLT_PHASE_CNT;
+// Hf_wf_iq_fwd_flt  前向交轴滤波值。
+// Hf_wf_iq_fwd  前向高频交轴电流。
+// Hf_wf_id_fwd_flt  前向直轴滤波值。
+// Hf_wf_id_fwd  前向高频直轴电流。
+// Hf_imag  高频电流幅值。
+// Hf_imag_fwd  前向高频电流幅值。
 extern int Hf_wf_iq_fwd_flt,Hf_wf_iq_fwd,Hf_wf_id_fwd_flt,Hf_wf_id_fwd,Hf_imag,Hf_imag_fwd;
 
 extern int32 sCurveA;      // 加速度
 extern int32 sCurveFreq;   // s曲线计算输出频率
 
+// brakeTorqueAim  UpdateTorqueAim 中写入值来自 funcCode.code.BraCloLimCur。
+// delta_we  电角速度变化。
+// Tem  调试暂存量。
+// gMTPAC_IdRef  最大转矩电流比控制的直轴给定。
+// gMTPAC_IqRef  最大转矩电流比控制的交轴给定。
 extern int16 brakeTorqueAim,delta_we,Tem,gMTPAC_IdRef,gMTPAC_IqRef;  
+// frq  当前频率值。
 extern int32 frq;
+// gSendToMotor2MsDataBuff  功能层发送的慢速参数和电机配置。
 extern int16 gSendToMotor2MsDataBuff[];
 
 
 // 上溢调用 DebugSaveDeal(0)
 // 下溢调用 DebugSaveDeal(1)
 // 2ms调用 DebugSaveDeal(2)
+// 把本轮所选通道的数据写入调试缓冲。
+// @param savePrgPos 调试采样调用位置。
 void DebugSaveDeal(Uint savePrgPos)
 {
+    // m_SaveMode  判断条件为 m_SaveMode == 3。
     Uint  m_SaveMode;
+    // s_SaveMode  gDebugBuffer0 的下标。
     static Uint s_SaveMode=0;
 
 #if 1
@@ -135,6 +173,10 @@ void DebugSaveDeal(Uint savePrgPos)
 
     if(m_SaveMode)            // begin to save
     {	
+        // m_CH1  用于更新 gDebugBuffer0[gDebugPoint]。
+        // m_CH2  用于更新 gDebugBuffer1[gDebugPoint]。
+        // m_CH3  用于更新 gDebugBuffer2[gDebugPoint]。
+        // m_CH4  用于更新 gDebugBuffer3[gDebugPoint]。
     	int m_CH1,m_CH2,m_CH3,m_CH4;
 		
     	if(gTestDataReceive.TestData27 == 0)//VF
@@ -193,8 +235,10 @@ void DebugSaveDeal(Uint savePrgPos)
 
 
 
+// 重置记录位置并清理历史采样。
 void ResetDebugBuffer(void)
 {
+    // m_index  gDebugBuffer0 的下标。
     int m_index;
     
     for(m_index=0;m_index<(C_DEBUG_BUFF_SIZE-1);m_index++)

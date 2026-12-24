@@ -8,15 +8,27 @@
 #include "MotorInclude.h"
 
 
+// gInvCurG  DispDataDeal 中传给 funcCode.code.invRateCur。
+// gInvCurP  DispDataDeal 中传给 funcCode.code.iraCurDisplay。
 Uint16 gInvCurG,gInvCurP;
+// gPmFluxWeak  永磁电机弱磁调节量、积分历史和限幅参数。
 extern PMSM_FLUX_WEAK_STRUCT   gPmFluxWeak;
 // // 停机参数转换
+// 根据机型和频率基准更新系统参数。
 void SystemParChg2Ms()	
 {
 //    long	m_Long;
+	// m_ULong  计算中间值，按 (((Ulong)gMotorInfo.Current)<<8) / gMotorInfo.CurrentGet 求得。
 	Ulong	m_ULong;
+    // minType  用于更新 gInvInfo.InvType。
+    // maxType  计算中间值，按 *(pInvVolt + 5) 求得。
     Uint    minType, maxType;
+    // pInvVolt  计算中间值，按 (Uint *)gInvVoltageInfo380T 求得。
+    // pInvCur  计算中间值，按 (Uint *)gInvCurrentTable380T 求得。
     Uint    *pInvVolt, *pInvCur;
+    // m_UData  参数换算的无符号暂存量。
+    // m_Pointer  gInvTypeTable380To220T 的下标。
+    // m_InvTypeSet  用于更新 gInvInfo.InvType。
     Uint 	m_UData,m_Pointer,m_InvTypeSet;
     //Uint	m_UData1,m_UData2,m_UData3;
     
@@ -229,13 +241,19 @@ void SystemParChg2Ms()
 }
 
 // // 运行中参数转换
+// 换算运行状态相关参数。
 void RunStateParChg2Ms()	
 {
     //int     temp;
+    // m_UData  参数换算的无符号暂存量。
+    // tempU  计算中间值，按 ((Ulong)gMotorExtPer.I0 * gMotorInfo.FreqPer) / m_AbsFreq 求得。
     Uint    m_UData, tempU;
+    // m_Long  计算中间值，按 (Ulong)gLineCur.CurPer * gMotorInfo.Current 求得。
     Ulong   m_Long;    
+    // m_AbsFreq  计算中间值，按 abs(gMainCmd.FreqSyn) 求得。
     Uint    m_AbsFreq;
     //long    mCurM, mCurT;
+     // tmpAmp  计算中间值，按 (long)gIAmpTheta.CurTmpM * gIAmpTheta.CurTmpM 求得。
      Ulong   tmpAmp;
 	gIUVWQ12.U = (int)(gIUVWQ24.U>>12);				
 	gIUVWQ12.V = (int)(gIUVWQ24.V>>12);
@@ -493,6 +511,7 @@ void RunStateParChg2Ms()
 1. update gCtrMotorType;
 2. measure speed ;
 *************************************************************/
+// 刷新快速控制使用的系统参数。
 void SystemParChg05Ms()
 {    
 // 电机类型更改
@@ -559,9 +578,13 @@ void SystemParChg05Ms()
 	同步电机、异步电机参数变换(运行时不转换)
 	
 *************************************************************/
+// 把电机铭牌及模型参数换算到控制尺度。
 void ChangeMotorPar(void)
 {
+	// m_UData  参数换算的无符号暂存量。
+	// m_BaseL  计算中间值，按 ((Ulong)gMotorInfo.Votage * 3678)/gMotorInfo.Current 求得。
 	Uint m_UData,m_BaseL;
+	// m_Ulong  写入值来自 (((Ulong)gMotorExtInfo.L1<<11) + m_BaseL)>>1。
 	Ulong m_Ulong;
 	//Uint m_AbsFreq;
 	
@@ -634,8 +657,11 @@ void ChangeMotorPar(void)
 }
 
 // // 变频器输出功率、转矩计算
+// 计算变频器功率相关量。
 void InvCalcPower(void)
 {
+    // m_Long  写入值来自 (m_Long * (s32)gPowerTrq.Cur_T)>>12。
+    // m_PowerN  计算中间值，按 ((long)gMotorInfo.Current * gMotorInfo.Votage) >> 10 求得。
     long m_Long,m_PowerN;
    
 	gPowerTrq.anglePF = Filter16(abs(gIAmpTheta.PowerAngle), gPowerTrq.anglePF);
@@ -673,6 +699,7 @@ void InvCalcPower(void)
     gPowerTrq.TrqOutHoAndFo_pu = (gMainStatus.StatusWord.bit.StartStop) ? gPowerTrq.TrqOutHoAndFo_pu : 0; // 停机状态特殊处理 
 }
 #if 0
+// 在线修正定子电阻参数。
 void RsOnLineAdjust(void)
 {  
 	if((SYNC_SVC == gCtrMotorType)

@@ -16,10 +16,15 @@ extern "C" {
 
 /***********************外部函数的声明********************************/
 /*********************************************************************/
+// 写回实时反馈缓冲。
 extern void ParSend05Ms(void);
+// 解包运行命令、辨识编号和快速给定。
 extern void ParGet05Ms(void);
+// 写回状态字、故障位和监视数据。
 extern void ParSend2Ms(void);
+// 读取机型、额定值及控制参数。
 extern void ParGet2Ms(void);
+// 把辨识结果放入专用回传区。
 extern void ParSendTune(void);
 
 #ifdef __cplusplus

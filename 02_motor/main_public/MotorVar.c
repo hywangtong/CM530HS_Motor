@@ -27,6 +27,7 @@ BASE_PAR_STRUCT			    gBasePar;	    //基本运行参数
 COM_PAR_INFO_STRUCT		    gComPar;	    //公共参数
 
 // 其它参数定义
+// gCpuTime  各后台时隙和中断的运行耗时记录。
 CPU_TIME_STRUCT			    gCpuTime;
 
 // 驱动部分调试用变量

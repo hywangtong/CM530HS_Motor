@@ -11,26 +11,34 @@
 // // 全局变量定义
 ADC_STRUCT				gADC;		    //ADC数据采集结构
 UDC_STRUCT				gUDC;		    //母线电压数据
+// gCurSamp  电流采样的定标和通道参数。
 IUVW_SAMPLING_STRUCT	gCurSamp;
 
 UVW_STRUCT				gIUVWQ12;		//定子三相坐标轴电流
 UVW_STRUCT_Q24          gIUVWQ24;       //Q24格式的三相定子电流
 MT_STRUCT				gIMTQ12;		//MT轴系下的电流,Q12表示
 MT_STRUCT_Q24           gIMTQ24;        //MT轴系下的电流,Q24表示
+// gIMTSetQ12  定点 Q12 表示的励磁及转矩电流给定。
 MT_STRUCT               gIMTSetQ12;
 ALPHABETA_STRUCT		gIAlphBeta;	    //定子两相坐标轴电流
 ALPHABETA_STRUCT		gIAlphBetaQ12;	    //定子两相坐标轴电流
 AMPTHETA_STRUCT			gIAmpTheta;	    //极坐标表示的电流
+// gLineCur  线电流测量及换算结果。
 LINE_CURRENT_STRUCT		gLineCur;	
 CUR_EXCURSION_STRUCT	gExcursionInfo; //检测零漂使用的结构
+// gTemperature  温度通道的 ADC 采样及滤波状态。
 TEMPLETURE_STRUCT		gTemperature;
+// gAI  模拟输入各通道的采样和及有效次数。
 AI_STRUCT				gAI;
 
 /************************************************************
 	计算零漂程序
 ************************************************************/
+// 使能等待结束后累计两路电流零偏。
 void GetCurExcursion(void)
 {
+	// m_ErrIu  用于更新 gExcursionInfo.ErrIu。
+	// m_ErrIv  用于更新 gExcursionInfo.ErrIv。
 	int m_ErrIu,m_ErrIv;
 	
 	if((gMainStatus.RunStep != STATUS_LOW_POWER) && 
@@ -85,8 +93,10 @@ void GetCurExcursion(void)
 /****************************************************************
 	获取母线电压数据，输出gUDC, 单位0.1V
 *****************************************************************/
+// 按采样系数换算母线电压并更新各档滤波。
 void GetUDCInfo(void)
 {
+	// m_uDC  计算中间值，按 ((Uint32)ADC_UDC * gUDC.Coff)>>16 求得。
 	Uint m_uDC;
 	//int	 m_DetaUdc;
 
@@ -116,8 +126,11 @@ void GetUDCInfo(void)
 /****************************************************************
 	获取电流采样数据，输出gCurSamp
 *****************************************************************/
+// 校正 U、V 通道并重建 W 相电流。
 void GetCurrentInfo(void)
 {
+	// m_Iu  用于更新 gExcursionInfo.IuValue。
+	// m_Iv  用于更新 gExcursionInfo.IvValue。
 	long  m_Iu,m_Iv;
 //	BURR_FILTER_STRUCT m_Filter;
 

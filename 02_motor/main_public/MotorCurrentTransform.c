@@ -22,6 +22,9 @@ Date Type Q24(保证幅值不变的坐标变换)(三相有效值为1的弦波，坐标变换后值为1)
 	Beta= (1/3/2)^0.5 * (V - W)
 	UVW电流是以峰值表示的，ALPH BETA和M T轴电流都是有效值概念。
 ********************************************************************/
+// 将三相电流投影到静止正交坐标。
+// @param uvw 三相坐标下的输入电流。
+// @param AlphBeta 静止坐标系的两轴分量。
 void inline UVWToAlphBetaAxes(UVW_STRUCT_Q24 * uvw, ALPHABETA_STRUCT * AlphBeta)
 {
 	AlphBeta->Alph = ((llong)uvw->U * 23170L)>>15;	
@@ -34,8 +37,14 @@ Date Type Q12 （q轴超d轴90度）
 	d= cos(theta)*alph + sin(theta)*beta;
 	q= -sin(theta)*alph + cos(theta)*beta;
 ********************************************************************/
+// 按给定电角度旋转到 M、T 轴。
+// @param AlphBeta 静止坐标系的两轴分量。
+// @param angle 坐标旋转使用的电角度。
+// @param MT 旋转坐标系下的励磁和转矩分量。
 void AlphBetaToDQ(ALPHABETA_STRUCT * AlphBeta, int angle, MT_STRUCT_Q24 * MT)
 {
+	// m_sin  计算中间值，按 qsin(angle) 求得。
+	// m_cos  计算中间值，按 qsin(16384 - angle) 求得。
 	int m_sin,m_cos;
 
 	m_sin  = qsin(angle);
@@ -51,8 +60,12 @@ Date Type Q12
 	A= (d*d + q*q)^0.5
 	q= atan(q/d)
 ********************************************************************/
+// 由正交分量求幅值与相角。
+// @param MT 旋转坐标系下的励磁和转矩分量。
+// @param AmpTheta 幅值和相角的组合结果。
 void DQToAmpTheta(MT_STRUCT * MT,AMPTHETA_STRUCT * AmpTheta)
 {
+	// m_Input  计算中间值，按 (((long)MT->M * (long)MT->M) + ((long)MT->T * (long)MT->T)) 求得。
 	long m_Input;
 
 	m_Input = (((long)MT->M * (long)MT->M) + ((long)MT->T * (long)MT->T));
@@ -65,9 +78,11 @@ void DQToAmpTheta(MT_STRUCT * MT,AMPTHETA_STRUCT * AmpTheta)
 	电流变换程序
 	16384 -> 90° 
 *************************************************************/
+// 更新坐标变换结果及低精度滤波副本。
 void ChangeCurrent(void)
 {
     //Ulong   m_Long;    
+    // temp  计算中间值，按 gOutVolt.VoltPhaseApply - gIAmpTheta.Theta 求得。
     int temp;
     //gIUVWQ24.U = gCurSamp.U;
     //gIUVWQ24.V = gCurSamp.V;

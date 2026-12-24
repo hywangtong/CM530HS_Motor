@@ -22,7 +22,9 @@ struct MAIN_COMMAND_STRUCT_DEF{
 };
 
 union MAIN_COMMAND_UNION_DEF {
+   // all  整体访问联合体的存储区，可与具名字段对照。
    Uint   all;
+   // bit  按位访问同一存储区内的各个标志。
    struct MAIN_COMMAND_STRUCT_DEF  	bit;
 };
 
@@ -39,7 +41,9 @@ struct MAIN_COMMAND_EXTEND_STRUCT_DEF{
 };
 
 typedef union MAIN_COMMAND_EXTEND_UNION_DEF{
+    // all  整体访问联合体的存储区，可与具名字段对照。
     Uint all;
+    // bit  按位访问同一存储区内的各个标志。
     struct MAIN_COMMAND_EXTEND_STRUCT_DEF bit;
 }MAIN_COMMAND_EXTEND_UNION;
 
@@ -57,7 +61,9 @@ struct SUB_COMMAND_STRUCT_DEF{
    Uint    VCFolFlag:1;             // 1 主从模式使能
 }; 
 typedef union SUB_COMMAND_UNION_DEF {
+   // all  整体访问联合体的存储区，可与具名字段对照。
    Uint   all;
+   // bit  按位访问同一存储区内的各个标志。
    struct SUB_COMMAND_STRUCT_DEF  	bit;
 }SUB_COMMAND_UNION;
 
@@ -74,7 +80,9 @@ struct SEND_STATUS_STRUCT_DEF{
 }; 
 
 typedef union SEND_STATUS_UNION_DEF {
+   // all  整体访问联合体的存储区，可与具名字段对照。
    Uint   all;
+   // bit  按位访问同一存储区内的各个标志。
    struct SEND_STATUS_STRUCT_DEF  	bit;
 }SEND_STATUS_UNION;
 
@@ -100,6 +108,7 @@ typedef struct INV_STRUCT_DEF {
 	Uint 	BaseUdc;				    //母线电压基准 380V机器为537.4V
 	Uint    InvTypeGaiZhi;              //220V机型改制前对应的380V机型  
 
+	// InvOverVolADValue  SystemParChg2Ms 中写入值来自 (((long)gInvInfo.InvUpUDC + 400L)<<12)/625L。
 	Uint 	InvOverVolADValue;
 }INV_STRUCT;                         //变频器硬件信息结构
 
@@ -151,6 +160,7 @@ typedef struct MOTOR_EXTERN_STRUCT_DEF {
 	Uint    BemfVolt;                               // 同步机反电动势电压， 可以计算出转子磁链(phi=emf/w)
 	Uint    FluxRotor;                              // 同步机转子磁链  Q12
     Uint    ItRated;                                // 额定力矩电流，pm im共用
+    // FluxLeakCurveGain  漏磁曲线增益。
     Uint    FluxLeakCurveGain;
 }MOTOR_EXTERN_STRUCT;   //电机扩展信息结构
 
@@ -161,7 +171,9 @@ struct ERROR_FLAG_SIGNAL {
 };
 
 union ERROR_FLAG_SIGNAL_DEF {
+   // all  整体访问联合体的存储区，可与具名字段对照。
    Uint16                	all;
+   // bit  按位访问同一存储区内的各个标志。
    struct ERROR_FLAG_SIGNAL  bit;
 };
 
@@ -172,7 +184,9 @@ typedef struct PRG_STATUS_STRUCT_DEF{
 }PRG_STATUS_STRUCT;                                     //程序运行控制状态字的bit安排
 
 typedef union PRG_STATUS_UNION_DEF {                // 程序状态字
+   // all  整体访问联合体的存储区，可与具名字段对照。
    Uint   all;
+   // bit  按位访问同一存储区内的各个标志。
    PRG_STATUS_STRUCT bit;
 }PRG_STATUS_UNION;
 
@@ -181,7 +195,9 @@ typedef struct RUN_STATUS_STRUCT_DEF {
 	Uint 	SubStep;				                        //辅步骤
 	Uint    ParaCalTimes;                                   //用于控制上电后只计算一次的参数转换。
 	PRG_STATUS_UNION 	PrgStatus;				            //程序控制状态字	
+	// ErrFlag  错误状态标志集合。
 	union   ERROR_FLAG_SIGNAL_DEF	ErrFlag;									
+    // StatusWord  PrepareParForRun 中写入值来自 TUNE_INITIAL。
     SEND_STATUS_UNION		StatusWord;	
 }RUN_STATUS_STRUCT;                                     //变频器运行状态结构
 
@@ -190,6 +206,7 @@ typedef struct BASE_COMMAND_STRUCT_DEF {
 	union MAIN_COMMAND_UNION_DEF Command;	            //主命令字结构
 	void    (*pADCIsr)();			/*ADC结束中断的服务程序指针，在不同的场合有不同的中断服务程序*/
 	int 	FreqSet;				                    // 功能传递的设定频率(标幺值),不受失速影响
+	// FreqSet0  初始频率给定。
 	int     FreqSet0;
 	int     FreqSetApply;                               // 驱动实际使用的设定频率
 	int		FreqSetBak;				                    //最新的非0给定速度
@@ -200,12 +217,15 @@ typedef struct BASE_COMMAND_STRUCT_DEF {
 	int 	VCTorqueLim;			                    //VC转矩限定
 	int     FreqToFunc;                                 //反馈给功能模块的速度，标么值表示
 	                                                    // 现在反馈速度分为变频器运行频率和编码器测速
+    // FreqFeed  Main05msMotor 中写入值来自 gRotorSpeed.SpeedEncoder。
     int     FreqFeed;
+	// FreqFeedReal  换算后的反馈频率。
 	s16     FreqFeedReal;
 	long 	FreqReal;				                    // 实际输出同步频率(非标么值表示),单位0.01Hz
 	long    FreqDesiredReal;                            // 实际目标频率(非标么值表示),单位0.01Hz	
     long    FreqSetReal;                                // 实际设定频率(非标么值表示),单位0.01Hz	
                                                         // 功能传递的频率值转换为0.01Hz时的系数
+    // FreqRealFilt  实际频率的滤波结果。
     long    FreqRealFilt;
                                                         
 	Uint    pu2siCoeff;                          //标么值频率基值单位与程序中使用的实际频率单位不同，存在一个转换系数
@@ -219,12 +239,14 @@ typedef struct BASE_COMMAND_STRUCT_DEF {
 
 // // 以下为和电机控制相关设定参数定义数据结构 
 typedef struct BASE_PAR_STRUCT_DEF {
+	// FullFreq01  按最大频率和余量计算的频率基准。
 	Ulong 	FullFreq01;				                    // Full freq, SI, 0.01Hz;
 	Uint    FullFreq;                                   // SI, 小数点与功能基值一致，用于将功能传递的实际值转换为标么值
 	Uint 	MaxFreq;				                    //最大频率 format: point
 	Uint 	FcSet;					                    //设定载波频率		
 	Uint 	FcSetApply;				                    //实际载波频率	
 	Uint	FcCoff;										//载波系数(单次发波时为2,两次发波时为1)
+	// FcCoffBak  上次保存的载波换算系数。
 	Uint    FcCoffBak;	
 }BASE_PAR_STRUCT;	                                //基本运行信息结构
 
@@ -247,107 +269,190 @@ typedef struct MOTOR_POWER_TORQUE_DEF{
     int     TrqOutHoAndFo_pu;                       // 用于主从控制的转矩电流
 
     Uint    rpItRated;                              // 额定力矩电流的倒数 Q12    
+    // anglePF  功率因数角。
     int     anglePF;
+    // Cur_Ft4  InvCalcPower 访问的成员。
     int     Cur_Ft4;
+	// Cur_T  InvCalcPower 访问的成员。
 	s16     Cur_T;
+	// ShowMode  InvCalcPower 中判断条件为 ShowMode == 1。
 	u16     ShowMode;
+	// Volt_Ft4  InvCalcPower 访问的成员。
 	int     Volt_Ft4;
 }MOTOR_POWER_TORQUE;
 
 // // 公共模块使用的数据结构
 typedef struct CPU_TIME_STRUCT_DEF {
+	// MFA2msBase  main 中写入值来自 GetTime()。
 	Ulong 	MFA2msBase;
+    // MFB2msBase  main 中写入值来自 GetTime()。
     Ulong 	MFB2msBase;
+    // MFC2msBase  main 中写入值来自 GetTime()。
     Ulong 	MFC2msBase;
+    // MFD2msBase  main 中写入值来自 GetTime()。
     Ulong 	MFD2msBase;
+    // Motor05MsBase  main 中写入值来自 GetTime()。
     Ulong   Motor05MsBase;
+	// ADCIntBase  ADC_Over_isr 中写入值来自 GetTime()。
 	Ulong	ADCIntBase;
 	///Ulong	PWMIntBase;
+	// ZeroIntBase  零点计时基准。
 	Ulong	ZeroIntBase;
+	// PeriodIntBase  周期点计时基准。
 	Ulong	PeriodIntBase;	
 	///Ulong   Tmp1Base;
 	///Ulong   Tmp2Base;	
+	// MFA2ms  main 访问的成员。
 	Uint 	MFA2ms;
+    // MFB2ms  main 访问的成员。
     Uint 	MFB2ms;
+    // MFC2ms  main 访问的成员。
     Uint 	MFC2ms;
+    // MFD2ms  main 访问的成员。
     Uint 	MFD2ms;
+	// Motor05Ms  main 访问的成员。
 	Uint    Motor05Ms;
 	Uint	ADCInt;				                    //ADC中断执行时间
 	///Uint	PWMInt;				                    //PWM中断执行时间
+	// ZeroInt  零点中断耗时。
 	Uint    ZeroInt;
+	// PeriodInt  周期点中断耗时。
 	Uint	PeriodInt;
 	///Uint	Tmp1Int;
 	///Uint	Tmp2Int;
+    // CpuCoff0Ms  后台任务计时换算系数。
     Uint    CpuCoff0Ms;
+    // tmp0Ms  后台计时暂存值。
     Uint    tmp0Ms;
+    // Det05msClk  main 中写入值来自 __IQsat(m_DetaTime, 65535, C_TIME_05MS)。
     Uint    Det05msClk;
     Uint    CpuBusyCoff;                            // cpu时间片执行度系数
 }CPU_TIME_STRUCT;	    //统计模块执行时间的数据结构
 
 // // 驱动部分调试用数据结构
 typedef struct MOTOR_DEBUG_DATA_RECEIVE_STRUCT_DEF{
+    // TestData0  调试参数槽位 0。
     int     TestData0;
+    // TestData1  调试参数槽位 1。
     int     TestData1;
+    // TestData2  调试参数槽位 2。
     int     TestData2;
+    // TestData3  调试参数槽位 3。
     int     TestData3;
+    // TestData4  调试参数槽位 4。
     int     TestData4;
+    // TestData5  调试参数槽位 5。
     int     TestData5;
+    // TestData6  调试参数槽位 6。
     int     TestData6;
+    // TestData7  调试参数槽位 7。
     int     TestData7;
+    // TestData8  调试参数槽位 8。
     int     TestData8;
+    // TestData9  调试参数槽位 9。
     int     TestData9;
+    // TestData10  调试参数槽位 10。
     int     TestData10;
+    // TestData11  调试参数槽位 11。
     int     TestData11;
+    // TestData12  调试参数槽位 12。
     int     TestData12;
+    // TestData13  调试参数槽位 13。
     int     TestData13;
+    // TestData14  调试参数槽位 14。
     int     TestData14;
+    // TestData15  调试参数槽位 15。
     int     TestData15;
+    // TestData16  调试参数槽位 16。
     int     TestData16;
+    // TestData17  调试参数槽位 17。
     int     TestData17;
+    // TestData18  调试参数槽位 18。
     int     TestData18;
+    // TestData19  调试参数槽位 19。
     int     TestData19;
+    // TestData20  调试参数槽位 20。
     int     TestData20;
+    // TestData21  调试参数槽位 21。
     int     TestData21;
+    // TestData22  调试参数槽位 22。
     int     TestData22;
+    // TestData23  调试参数槽位 23。
     int     TestData23;
+    // TestData24  调试参数槽位 24。
     int     TestData24;
+    // TestData25  调试参数槽位 25。
     int     TestData25;
+    // TestData26  调试参数槽位 26。
     int     TestData26;
+    // TestData27  调试参数槽位 27。
     int     TestData27;
+    // TestData28  调试参数槽位 28。
     int     TestData28;
+    // TestData29  调试参数槽位 29。
     int     TestData29;
 }MOTOR_DEBUG_DATA_RECEIVE_STRUCT;   //性能调试数据接收
 
 typedef struct MOTOR_DEBUG_DATA_DISPLAY_STRUCT_DEF{
+    // DisplayData1  电机层回传的调试槽位 1。
     int     DisplayData1;
+    // DisplayData2  电机层回传的调试槽位 2。
     int     DisplayData2;    
+    // DisplayData3  电机层回传的调试槽位 3。
     int     DisplayData3;
+    // DisplayData4  电机层回传的调试槽位 4。
     int     DisplayData4;
+    // DisplayData5  电机层回传的调试槽位 5。
     int     DisplayData5;    
+    // DisplayData6  电机层回传的调试槽位 6。
     int     DisplayData6;
+    // DisplayData7  电机层回传的调试槽位 7。
     int     DisplayData7;
+    // DisplayData8  电机层回传的调试槽位 8。
     int     DisplayData8;    
+    // DisplayData9  电机层回传的调试槽位 9。
     int     DisplayData9;
+    // DisplayData10  电机层回传的调试槽位 10。
     int     DisplayData10;
+    // DisplayData11  电机层回传的调试槽位 11。
     int     DisplayData11;
+    // DisplayData12  电机层回传的调试槽位 12。
     int     DisplayData12;    
+    // DisplayData13  电机层回传的调试槽位 13。
     int     DisplayData13;
+    // DisplayData14  电机层回传的调试槽位 14。
     int     DisplayData14;
+    // DisplayData15  电机层回传的调试槽位 15。
     int     DisplayData15;    
+    // DisplayData16  电机层回传的调试槽位 16。
     int     DisplayData16;
+    // DisplayData17  电机层回传的调试槽位 17。
     int     DisplayData17;
+    // DisplayData18  电机层回传的调试槽位 18。
     int     DisplayData18;    
+    // DisplayData19  电机层回传的调试槽位 19。
     int     DisplayData19;
+    // DisplayData20  电机层回传的调试槽位 20。
     int     DisplayData20; 
+    // DisplayData21  电机层回传的调试槽位 21。
     int     DisplayData21;
+    // DisplayData22  电机层回传的调试槽位 22。
     int     DisplayData22;    
+    // DisplayData23  电机层回传的调试槽位 23。
     int     DisplayData23;
+    // DisplayData24  电机层回传的调试槽位 24。
     int     DisplayData24;
+    // DisplayData25  电机层回传的调试槽位 25。
     int     DisplayData25;    
+    // DisplayData26  电机层回传的调试槽位 26。
     int     DisplayData26;
+    // DisplayData27  电机层回传的调试槽位 27。
     int     DisplayData27;
+    // DisplayData28  电机层回传的调试槽位 28。
     int     DisplayData28;    
+    // DisplayData29  电机层回传的调试槽位 29。
     int     DisplayData29;
+    // DisplayData30  电机层回传的调试槽位 30。
     int     DisplayData30;     
 }MOTOR_DEBUG_DATA_DISPLAY_STRUCT;   //性能调试数据显示
 

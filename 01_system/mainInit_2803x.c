@@ -20,6 +20,7 @@
 
 /**修改FLASH寄存器的程序需要搬移到FLASH中执行**/
 #pragma CODE_SECTION(InitFlash, "ramfuncs");
+// prginRAM  链接器提供的 RAM 代码复制表。
 extern COPY_TABLE prginRAM;
 
 void 	copy_prg(COPY_TABLE *tp);
@@ -39,6 +40,7 @@ extern interrupt void SCI_TXD_isr(void);
 /************************************************************
 初始化DSP系统，包括初始化时钟和配置寄存器
 ************************************************************/
+// 配置系统时钟并准备 RAM 执行区。
 void InitSysCtrl()
 {   
     DisableDog();			// Disable the watchdog
@@ -73,6 +75,7 @@ void InitSysCtrl()
 /************************************************************
 初始化中断服务程序
 ************************************************************/
+// 初始化中断控制器和向量映射。
 void InitInterrupt()
 {
    DINT;							//Clear all interrupts and initialize PIE vector table:
@@ -97,6 +100,7 @@ void InitInterrupt()
 /************************************************************
 开启已经使用的中断
 ************************************************************/
+// 开放已配置的外设中断通道。
 void SetInterruptEnable()
 {
    IER |= (M_INT1 | M_INT2 | M_INT3 | M_INT5 | M_INT9);	//  Enable interrupts:
@@ -110,6 +114,7 @@ void SetInterruptEnable()
 /************************************************************
 初始化DSP的所有外设，为电机控制和接口做准备
 ************************************************************/
+// 初始化控制所需的外设与引脚。
 void InitPeripherals(void)
 {
    	InitSetGpio();  
@@ -127,9 +132,13 @@ void InitPeripherals(void)
 //---------------------------------------------------------------------------
 // Move program from FLASH to RAM size < 65535 words
 //---------------------------------------------------------------------------
+// 按链接复制表将程序段从加载区搬到运行区。
+// @param tp 链接器生成的程序段复制表。
 void copy_prg(COPY_TABLE *tp)
 {
+	// size  计算中间值，按 (Uint)crp->size - 1 求得。
 	Uint size;
+	// crp  计算中间值，按 &tp->recs[0] 求得。
 	COPY_RECORD *crp = &tp->recs[0];
 
 	size = (Uint)crp->size - 1;
@@ -144,6 +153,7 @@ void copy_prg(COPY_TABLE *tp)
 // This function MUST be executed out of RAM. Executing it
 // out of OTP/Flash will yield unpredictable results
 //---------------------------------------------------------------------------
+// 从 RAM 配置 Flash 访问时序。
 void InitFlash(void)
 {
    EALLOW;
@@ -168,6 +178,7 @@ void InitFlash(void)
 //---------------------------------------------------------------------------
 // This function resets the watchdog timer.
 //---------------------------------------------------------------------------
+// 按规定顺序写入看门狗服务键。
 void KickDog(void)
 {
     EALLOW;
@@ -179,6 +190,7 @@ void KickDog(void)
 //---------------------------------------------------------------------------
 // This function disables the watchdog timer.
 //---------------------------------------------------------------------------
+// 关闭看门狗计时。
 void DisableDog(void)
 {
     EALLOW;
@@ -189,6 +201,7 @@ void DisableDog(void)
 //---------------------------------------------------------------------------
 // This function Enables the watchdog timer.
 //---------------------------------------------------------------------------
+// 启用看门狗监控。
 void EnableDog(void)
 {
     EALLOW;
@@ -203,6 +216,9 @@ void EnableDog(void)
    系统时钟频率 = oscclk * SysCtrlRegs.PLLCR.bit.DIV/SysCtrlRegs.PLLSTS.bit.DIVSEL
    				= 10Mhz * 6
 //---------------------------------------------------------------------------*/
+// 设置锁相环和系统分频。
+// @param PLLCRDIV 锁相环倍频配置。
+// @param PLLSTSDIV 系统时钟分频配置。
 void InitPll(Uint PLLCRDIV,Uint PLLSTSDIV)
 {
     // select Osc source: external crystal-ocs, and turn off other osc-source
@@ -273,6 +289,7 @@ void InitPll(Uint PLLCRDIV,Uint PLLSTSDIV)
 //--------------------------------------------------------------------------
 // This function initializes the clocks to the peripheral modules.
 //---------------------------------------------------------------------------
+// 选择需要时钟的外设模块。
 void InitPeripheralClocks(void)
 {
    EALLOW;
@@ -327,9 +344,13 @@ void InitPeripheralClocks(void)
 //--------------------------------------------------------------------------
 // 
 //---------------------------------------------------------------------------
+// 复位 PIE 使能和挂起状态。
 void InitPieCtrl(void)
 {
+	// m_Point1  计算中间值，按 (Uint *)&PieCtrlRegs.PIEIER1.all 求得。
+	// m_Point2  计算中间值，按 (Uint *)&PieCtrlRegs.PIEIFR1.all 求得。
 	Uint * m_Point1,* m_Point2;
+	// m_Index  循环索引。
 	Uint   m_Index;
 
     DINT;    
@@ -348,7 +369,9 @@ void InitPieCtrl(void)
 /************************************************************
 所有误操作的中断处理
 ************************************************************/
+// gErrorIntCnt  故障中断累计次数。
 int gErrorIntCnt;
+// 接收未分配向量的中断。
 interrupt void rsvd_ISR(void)      
 {
 	gErrorIntCnt++;				//监控是否有错误进入中断的情况
@@ -357,9 +380,12 @@ interrupt void rsvd_ISR(void)
 //--------------------------------------------------------------------------
 //初始化的时候首先把所有的中断服务程序 都初始化为默认服务程序
 //---------------------------------------------------------------------------
+// 填充 PIE 向量表的初始入口。
 void InitPieVectTable(void)
 {
+	// i  循环索引。
 	int16	i;
+	// pPieTable  计算中间值，按 (void *) &PieVectTable 求得。
 	PINT *pPieTable = (void *) &PieVectTable;
 		
 	EALLOW;	
@@ -391,6 +417,7 @@ void InitPieVectTable(void)
 注:功能相关引脚由功能初始化配置方向完成
 
 ---------------------------------------------------------------------------*/
+// 设置引脚复用、方向及初始状态。
 void InitSetGpio(void)
 {
    EALLOW;
@@ -556,8 +583,10 @@ void InitSetGpio(void)
 调用条件:无
 函数功能:初始化DSP的AD采样模块
 ************************************************************/
+// 配置 ADC 采样通道与触发时序。
 void InitSetAdc(void)
 {
+    // waite  循环索引。
     int waite;
     
     EALLOW;
@@ -604,6 +633,7 @@ void InitSetAdc(void)
     EDIS;    
 }	
 
+// 配置逐周期限流使用的比较器。
 void InitADCCompForCBC()
 {
 	//-------------------------------------------------------------------

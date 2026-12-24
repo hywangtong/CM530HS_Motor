@@ -11,12 +11,14 @@
 #include "MotorDefine.h"
 
 #ifdef DSP_CLOCK60                                          // ÷˜∆µ60M ±µƒÀ¿«¯…Ë∂®*/
+// gDeadBandTable  ∞¥ª˙–Õ—°»°µƒÀ¿«¯ ±º‰±Ì°£
 Uint const gDeadBandTable[14] = 
 {
 //	12  13  14  15  16  17  18  19  20  21  22  23  24   25
 	192,192,192,192,240,240,240,288,288,288,288,288,288, 288///192->150,3.2us->2.5us 
 };
 
+// gDeadCompTable  ≈‰Ã◊µƒÀ¿«¯≤π≥•¡ø±Ì°£
 Uint const gDeadCompTable[14] = 
 {
 //	12  13  14  15  16  17  18  19  20  21  22  23  24   25
@@ -24,6 +26,7 @@ Uint const gDeadCompTable[14] =
 };
 #endif
 #ifdef DSP_CLOCK100                                         // ÷˜∆µ100M ±µƒÀ¿«¯…Ë∂®*/
+// gDeadBandTable  ∞¥ª˙–Õ—°»°µƒÀ¿«¯ ±º‰±Ì°£
 Uint const gDeadBandTable[14] = 
 {
 //	12   13  14   15  16   17   18  19   20  21   22  23   24    25
@@ -31,6 +34,7 @@ Uint const gDeadBandTable[14] =
 //    320,320,320,320,400,400,480,480,480,480,480,480,480, 480
 };
 
+// gDeadCompTable  ≈‰Ã◊µƒÀ¿«¯≤π≥•¡ø±Ì°£
 Uint const gDeadCompTable[14] = 
 {
 //	12    13    14   15    16    17   18    19    20    21   22    23    24   25
@@ -54,6 +58,7 @@ Uint const gInvCurrentTable220S[8] =         // 220Vµ•œ‡
 };
 //2023-11-06 ZL ∏¸∏ƒ±‰∆µ∆˜∂Ó∂®µÁ¡˜÷µF0-02∫ÕÀµ√˜ È“ª÷¬
 //200kW,377A∏ƒ380A;
+// gInvCurrentTable380T  380T œµ¡–µƒª˙–Õ∂Ó∂®µÁ¡˜±Ì°£
 Uint const gInvCurrentTable380T[34] =         // 380V,480V
 {
     21,   38,   55,   90,  130,	     	 //8~12 
@@ -65,6 +70,7 @@ Uint const gInvCurrentTable380T[34] =         // 380V,480V
     5850,  6500,  7250,  8200, 9000,     //33~37
     10000, 11500, 12500, 14500           //38~41  
 };
+// gInvCurrentTable690T  690T œµ¡–µƒª˙–Õ∂Ó∂®µÁ¡˜±Ì°£
 Uint const gInvCurrentTable690T[33] =
 {
 	8,    16,   24,   40,  60,           //8~12
@@ -76,6 +82,7 @@ Uint const gInvCurrentTable690T[33] =
 	3200,  3500,  3700,  4300, 4850,     //32~36
 	5400,  6000,  6800,  7500            //37~40
 };
+// gInvCurrentTable1140T  1140T œµ¡–µƒª˙–Õ∂Ó∂®µÁ¡˜±Ì°£
 Uint const gInvCurrentTable1140T[19] =
 {
 	250,    300,   370,   500,  590,     //19~23
@@ -95,6 +102,7 @@ Uint const gInvTypeTable380To220T[22] =      //»˝œ‡220∫Õ∏ƒ÷∆µƒ»˝œ‡380÷Æº‰µƒª˙–Õ∂
     26,  27,  28,  29,  31,          	 //22~26
     33,  34                          	 //27~28
 };
+// gInvCurrentTable220T  220T œµ¡–µƒª˙–Õ∂Ó∂®µÁ¡˜±Ì°£
 Uint const gInvCurrentTable220T[22] =       // 380T -> 220T
 {
     21,   38,   70,   90,  170,	     	 // 8°¢9°¢10°¢11°¢12    -> 7~11
@@ -119,9 +127,12 @@ Uint const gInvCurrentTable220T[22] =       // 380T -> 220T
 //                                    Vn   uvDc  ovDc   Udc_b minType maxType ... CurSampCoff
 Uint  const gInvVoltageInfo220S[9] = {220, 2000, 4200,  3111, 0, 7,  99, 9309, 29};  //220Vµ•œ‡,Œﬁ ‰»Î»±œ‡±£ª§
 Uint  const gInvVoltageInfo220T[9] = {220, 2000, 4200,  3111, 7, 28, 14, 9309, 29};  //220V»˝œ‡
+// gInvVoltageInfo380T  380T œµ¡–µÁ—πµ»º∂µƒ∂®±Í”Î±£ª§≤Œ ˝°£
 Uint  const gInvVoltageInfo380T[9] = {380, 3500, 8200,  5374, 8, 41, 16, 9309, 53};
+// gInvVoltageInfo480T  480T œµ¡–µÁ—πµ»º∂µƒ∂®±Í”Î±£ª§≤Œ ˝°£
 Uint  const gInvVoltageInfo480T[9] = {480, 3500, 8900,  6500, 8, 39, 16, 10472,62};
 Uint  const gInvVoltageInfo690T[9] = {690, 6500, 12180, 9757, 8, 40, 5,  13648,88};  //»´œµ¡– ‰»Î»±œ‡±£ª§  //20231122 ZL 12500---12180
+// gInvVoltageInfo1140T  1140T œµ¡–µÁ—πµ»º∂µƒ∂®±Í”Î±£ª§≤Œ ˝°£
 Uint  const gInvVoltageInfo1140T[9] = {1140, 11000, 20000, 16120, 19, 38, 19, 26420,138};
 
 

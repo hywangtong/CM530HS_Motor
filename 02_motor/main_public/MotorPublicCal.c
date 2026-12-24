@@ -11,17 +11,21 @@
 /********************全局变量定义****************************/
 DC_BRAKE_STRUCT			gDCBrake;	//直流制动用变量
 BRAKE_CONTROL_STRUCT	gBrake;		//制动电阻控制用变量
+// gShortGnd  对地检测的步骤和采样结果。
 SHORT_GND_STRUCT		gShortGnd;
 JUDGE_POWER_LOW			gLowPower;	    //上电缓冲判断使用数据结构
+// gPMPosEst  永磁电机转子位置估计状态。
 PM_POS_EST_STRUCT       gPMPosEst;
 void GetPMPosEst(void);
 void GetEMFUamp(void);
 void GetPMPosSpeedObst(void);
+// gPowerOnFlag  上电状态标志。
 int gPowerOnFlag;
 extern void ADCEndIsrTuneR1(void);
 /************************************************************
 	上电对地短路判断
 ************************************************************/
+// 推进对地检测并切换采样回调。
 void RunCaseShortGnd(void)
 {
 	switch(gMainStatus.SubStep)
@@ -143,11 +147,16 @@ void RunCaseShortGnd(void)
        && 3）持续200ms
 		  4）判断母线电压稳定后再延时200ms，进入停机状态。
 ************************************************************/
+// 处理低电压供电状态。
 void RunCaseLowPower(void)
 {
+	// uDCLowLimt  计算中间值，按 gInvInfo.InvLowUDC + 200 求得。
 	Uint uDCLowLimt;
+    // AftConRelay_Delay  取自 130。
     Uint AftConRelay_Delay;
+	// m_Return  计算中间值，按 IPMPosAdjustStop() 求得。
 	s16 m_Return;
+    // m_DataBak  判断条件为 m_DataBak == 0。
     static u16 m_DataBak = 0;
     
     ResetADCEndIsr();
@@ -245,6 +254,7 @@ void RunCaseLowPower(void)
 /************************************************************
 	判断UVW三相是否处于逐波限流状态，并且设置标志
 ************************************************************/
+// 准备逐周期限流所需的控制量。
 void CBCLimitCurPrepare(void)
 {
 	EALLOW;
@@ -286,8 +296,13 @@ void CBCLimitCurPrepare(void)
 /*************************************************************
     过流点的电流计算
 *************************************************************/
+// 获取过流时的电流信息。
+// @return ((u16)Int_Iu)。
 Uint OcCurrentInfo(void)
 {
+    // Int_Iu  计算中间值，按 (int)(gIUVWQ24.U >> 12) 求得。
+    // Int_Iv  计算中间值，按 (int)(gIUVWQ24.V >> 12) 求得。
+    // Int_Iw  计算中间值，按 (int)(gIUVWQ24.W >> 12) 求得。
     int   Int_Iu,Int_Iv,Int_Iw;
 
     GetCurrentInfo();   
@@ -310,13 +325,19 @@ Uint OcCurrentInfo(void)
 /*************************************************************
 	选择三相电流中的最大值
 *************************************************************/
+// 比较各相电流幅值。
+// @return 参与比较的最大电流值。
 Uint MaxUVWCurrent(void)
 {
+    // m_Max  计算中间值，按 OcCurrentInfo() 求得。
     Uint m_Max;
 
 #if 1
 	m_Max = OcCurrentInfo();
 #else
+	// m_IU_Immed  计算中间值，按 OcCurrentInfo() 求得。
+	// m_IU_Prd  计算中间值，按 OcCurrentInfo() 求得。
+	// m_IU_Zero  计算中间值，按 OcCurrentInfo() 求得。
 	Uint m_IU_Immed,m_IU_Prd,m_IU_Zero;
 
 	m_IU_Immed = OcCurrentInfo();
@@ -340,8 +361,12 @@ Uint MaxUVWCurrent(void)
 	在TZ1中断里面检测GPIO41电平判断当前是否为硬件过流Err02，否则为模块故障Err01
 *************************************************************/
 // 由 EPWM1 跳闸中断直接调用，排查时还需查看保护任务记录的故障位。
+// 响应硬件跳闸并记录故障。
 void HardWareErrorDeal()
 {
+    // counter  计算中间值，按 0, sum = 0, i 求得。
+    // sum  计算中间值，按 0, i 求得。
+    // i  循环索引。
     int counter = 0, sum = 0, i;
 
 
@@ -413,6 +438,7 @@ void HardWareErrorDeal()
 /*************************************************************
 	过压中断处理程序（不可屏蔽中断，上升沿触发）
 *************************************************************/
+// 处理硬件母线过压事件。
 void HardWareOverUDCDeal(void)					
 {
 	DisableDrive();								//封锁输出
@@ -439,9 +465,13 @@ void HardWareOverUDCDeal(void)
 直流制动程序：在载波周期中，通过PI调节器计算直流制动下的输出电?
 直流制动的时候，只有一相开关管动作
 ************************************************************/
+// 推进直流制动状态。
 void RunCaseDcBrake(void)		
 {
+	// m_BrakeCur  计算中间值，按 gComPar.StartDCBrakeCur * m_Udata 求得。
 	int m_BrakeCur;
+	// m_Udata  计算中间值，按 (41UL * (Ulong)gMotorInfo.CurrentGet)/gMotorInfo.Current  求得。
+	// m_MaxCur  计算中间值，按 ((Ulong)gInvInfo.InvCurrent * 3277)>>12 求得。
 	Uint m_Udata,m_MaxCur;
 
     m_MaxCur = ((Ulong)gInvInfo.InvCurrent * 3277)>>12;     //80%变频器额定电流
@@ -492,6 +522,7 @@ void RunCaseDcBrake(void)
 /************************************************************
 	制动电阻控制
 ************************************************************/
+// 根据母线电压控制制动电阻。
 void BrakeResControl(void)
 {
     if(( gBrake.ErrCode != 0)||( gError.ErrorCode.all != 0))//故障状态不再开启制动管
@@ -599,16 +630,23 @@ void BrakeResControl(void)
     }
 }
 
+// 当前实现为空，保留接口供调用方使用。
 void RunCaseSpeedCheck()
 {
 	//GetPMPosEst();
 	//GetEMFUamp();
 }
 
+// 估算永磁转子位置。
 void GetPMPosEst(void)
 {
+    // m_temp  用于更新 gPMPosEst.Ubeta。
     long m_temp;
+    // m_flag  计算中间值，按 1,m_Cnt = 0 求得。
+    // m_Cnt  判断条件为 m_Cnt < 2000。
     static int m_flag = 1,m_Cnt = 0;
+	// m_UsrCmpTotal  计算中间值，按 0,m_UstCmpTotal = 0 求得。
+	// m_UstCmpTotal  比较量累计值。
 	static s32 m_UsrCmpTotal = 0,m_UstCmpTotal = 0;
 
     //gPMPosEst.Usr = -(int)(ADC_AI1 - 31230L - m_UsrCmp);  //单板测试的数值,30970
@@ -699,9 +737,12 @@ void GetPMPosEst(void)
 /***********************************************************************
     同步机被拖转时，计算反电动势幅值
 ************************************************************************/
+// 计算反电势幅值。
 void GetEMFUamp(void)
 {
+    // m_temp  参与 qsqrt 的参数计算。
     Ulong m_temp;
+    // m_temp1  用于更新 gPmsmRotorPosEst.BmfEstValue。
     long m_temp1;
 
     m_temp = (long)gPMPosEst.Ualfa * (long)gPMPosEst.Ualfa

@@ -25,6 +25,7 @@ IPM_PG_DIR_STRUCT       gPGDir;         // 辨识编码器接线方式的结构体
 //ROTOR_SPEED_STRUCT		gRotorSpeed;    // 编码器反馈速度数据结构 
 ROTOR_TRANS_STRUCT		gRotorTrans;    // 旋转变压器速度位置反馈数据
 BURR_FILTER_STRUCT		gSpeedFilter;   // 速度反馈滤波结构
+// gSpeedLine  速度处理的线性换算参数。
 CUR_LINE_STRUCT_DEF		gSpeedLine;	    // ..
 
 Uint const gUVWAngleTable[6] = {        // UVW 角度编码表格
@@ -41,6 +42,7 @@ u16 GetRotorTransPos();
 /*************************************************************
     旋变硬件接口的初始化， 2808 和28035不一样
 *************************************************************/
+// 初始化旋变位置接口。
 void InitRtInterface(void)
 {
     EALLOW;
@@ -106,6 +108,7 @@ void InitRtInterface(void)
 /*************************************************************
 	设置QEP接口
 *************************************************************/
+// 设置正交编码器计数与捕获参数。
 void InitSetQEP(void)
 {  
 	/****************新测速修改，wyk******************/
@@ -145,6 +148,7 @@ void InitSetQEP(void)
 // 修改PG卡类型后，需要重新初始化部分外设
 
 //**************************************************************************
+// 切换编码器参数后重建反馈状态。
 void ReInitForPG(void)
 {
     switch(gPGData.PGType)
@@ -225,8 +229,11 @@ void ReInitForPG(void)
 /************************************************************
     控制电机机械上正转(或者反转)一圈，识别AB信号的时序。
 ************************************************************/
+// 用连续 AB 位置变化判断方向。
+// @return 正向、反向或方向尚未确定的枚举值。
 s16 JudgeABDir(void)
 {
+	// m_Deta  计算中间值，按 gIPMPos.RotorPos - gPGDir.ABAngleBak 求得。
 	s16 m_Deta;
 
 	m_Deta = gIPMPos.RotorPos - gPGDir.ABAngleBak;
@@ -250,8 +257,11 @@ s16 JudgeABDir(void)
 /************************************************************
     控制电机机械上正转(或者反转)一圈，识别UVW信号的时序。
 ************************************************************/
+// 根据 UVW 扇区变化判断方向。
+// @return 正向、反向或方向尚未确定的枚举值。
 s16 JudgeUVWDir(void)
 {
+    // m_Deta  计算中间值，按 (int)gUVWPG.UVWAngle - (int)gPGDir.UVWAngleBak 求得。
     int m_Deta;
     
     // 先按当前 UVW 组合更新角度，再与上次记录的角度比较。
@@ -290,8 +300,10 @@ s16 JudgeUVWDir(void)
 	
 	被调用:      PG_Zero_isr(void)
 *******************************************************************************/
+// 将 UVW 输入组合映射到转子角度。
 void GetUvwPhase()
 {
+    // m_UVWAngle  用于更新 gUVWPG.UVWAngle。
     u16  m_UVWAngle;
     if((MOTOR_TYPE_PM != gMotorInfo.MotorType) ||
         (gPGData.PGType != PG_TYPE_UVW)   ||
@@ -330,8 +342,13 @@ void GetUvwPhase()
 * 旋变高速时需要相位补偿；
 * 由于辨识零点位置的需要，模拟了一个Z信号
 ************************************************************/
+// 读取旋变位置并换算角度。
+// @return (gRotorTrans.RtorBuffer)。
 u16 GetRotorTransPos()
 {    
+	// mData  用于更新 gRotorTrans.RtorBuffer。
+	// mBit  计算中间值，按 (ROTOR_TRANS_SO) << 15 求得。
+	// m_ErrData  方向判定误差。
 	Uint  mData,mBit,m_ErrData;
 
     mData = 0;
@@ -456,6 +473,8 @@ u16 GetRotorTransPos()
 /*************************************************************
 	通过UVW编码器的UVW信号获取段恢?
 *************************************************************/
+// 由编码器信息计算转子绝对位置。
+// @return (gUVWPG.UVWAngle + gIPMPos.RotorZero)、(gIPMPos.RotorPos)。
 u16 IPMCalAbsPos(void)
 {
 	if(gPGData.PGType == PG_TYPE_UVW)

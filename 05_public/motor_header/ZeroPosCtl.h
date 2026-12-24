@@ -59,8 +59,10 @@ typedef struct ZERO_POS_STRUCT_DEF {
 
 /* Private function prototypes 
 -----------------------------------------------*/
+// gZeroPos  零位控制的共享状态。
 extern ZERO_POS_STRUCT          gZeroPos;
 
+// 按 Q15 系数更新一阶滤波并避免停在零步长。
 extern s16 Filter(s16 LastOne, s16 Input, s16 Coff);
 
 #ifdef __cplusplus

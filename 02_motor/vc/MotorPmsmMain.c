@@ -19,13 +19,20 @@
 #include "MotorIPMSVC.h"
 //************************************************************
 IPM_POSITION_STRUCT		gIPMPos;          //永磁同步电机和转子角度相关的结构
+// gFluxWeak  弱磁控制的运行状态。
 PM_FLUX_WEAK            gFluxWeak;
+// gPMInitPos  永磁电机初始位置辨识状态。
 PM_INIT_POSITION        gPMInitPos;
 IPM_POS_CHECK_STRUCT	gIPMPosCheck;   //永磁同步电机上电检测当前绝对位置角的数据结构
+// gPmDecoup  同步机电压解耦参数和补偿分量。
 PM_DECOUPLE             gPmDecoup;
+// gPMFwIn  弱磁控制输入量。
 PM_FW_IN	            gPMFwIn;
+// gPMFwCtrl  弱磁控制器的中间状态。
 PM_FW		            gPMFwCtrl;
+// gPMFwOut  弱磁控制输出量。
 PM_FW_OUT	            gPMFwOut;
+// gPmFluxWeak  永磁电机弱磁调节量、积分历史和限幅参数。
 PMSM_FLUX_WEAK_STRUCT   gPmFluxWeak;
 
 s16  PmsmMaxTorqCtrl(void);
@@ -34,6 +41,7 @@ extern void ADCEndIsrTune_POLSE_POS(void);
 /*************************************************************
 	同步机下编码器的基准中断到达的处理程序(调用程序)
 *************************************************************/
+// 应答编码器索引中断并锁存零位信息。
 interrupt void PG_Zero_isr(void)
 {
 	if((*EQepRegs).QFLG.bit.IEL == 1)
@@ -62,9 +70,12 @@ interrupt void PG_Zero_isr(void)
 计算方式
 在Z信号中断中，记录最近一次计算转子位置使用的QEPCNT值，和Z信号发生时的QEPCNT值，计算二者之间的偏差
 *************************************************************/
+// 计算索引位置误差。
 void IPMPosCalZWindage(void)
 {
+    // m_DetaCnt  计算中间值，按 (s32)(gIPMPos.QepCntBak - gIPMPos.QepCntPosCalBak) 求得。
     s32   m_DetaCnt;
+    // m_Data  计算中间值，按 ((m_DetaCnt<<14) * (s32)gMotorExtInfo.Poles) 求得。
     s32   m_Data;
     m_DetaCnt           = (s32)(gIPMPos.QepCntBak - gIPMPos.QepCntPosCalBak);
     m_Data              = ((m_DetaCnt<<14) * (s32)gMotorExtInfo.Poles);
@@ -76,10 +87,14 @@ void IPMPosCalZWindage(void)
 	Z信号接入了DSP，而不是用U信号的上升沿作为Z信号)
 	(2ms程序中执行，能够满足30000RPM需求，再高速会丢失Z信号)
 *************************************************************/
+// 按索引事件修正转子位置。
 void IPMPosAdjustZIndex(void)
 {
+	// m_DetaPos  用于更新 gIPMPos.ZBakDetaPos。
 	s16 m_DetaPos;
+	// m_DetaPosShow  计算中间值，按 ((s16)gIPMPos.RotorPos - (s16)(gPGData.RefPos >> 8)) 求得。
 	s32 m_DetaPosShow;
+    // m_ZErrCnt  判断条件为 m_ZErrCnt > 5。
     static u16 m_ZErrCnt = 0;	
 
     if(gIPMPos.ZSigNum == gIPMPos.ZSigNumSet)
@@ -133,6 +148,7 @@ void IPMPosAdjustZIndex(void)
 /***********************************************************************
     记录上次掉电时作为初始位置
 ************************************************************************/
+// 检查启动位置是否有效。
 void IPMCheckInitPos(void)
 {    
 	//接收上次掉电角度，并且识别保存角度是否合理
@@ -148,6 +164,7 @@ void IPMCheckInitPos(void)
 /************************************************************
 	永磁同步机磁极初始位置角检测阶段
 ************************************************************/
+// 推进初始位置检测阶段。
 void RunCaseIpmInitPos(void)
 {
 	if((gError.ErrorCode.all != 0) || 
@@ -228,12 +245,25 @@ void RunCaseIpmInitPos(void)
 	LBC = A-B*Cos(2*Theta)		    := gIPMInitPos.LPhase[1]
 	LCA = A-B*Cos(2*Theta+4*pi/3)	:= gIPMInitPos.LPhase[2]
 ************************************************************/
+// 由辨识数据换算直轴与交轴电感。
+// @param m_Pos 转子位置。
 void SynCalLdAndLq(Uint m_Pos)
 {
+	// m_Cos1  计算中间值，按 qsin(16384 - (int)m_Angle) 求得。
+	// m_Cos2  计算中间值，按 qsin(16384 - (int)m_Angle) 求得。
+	// m_Cos3  计算中间值，按 qsin(16384 - (int)m_Angle) 求得。
 	int m_Cos1,m_Cos2,m_Cos3;
+	// m_CoffA  计算中间值，按 (s32)gIPMInitPos.LPhase[1] + ((m_CoffB * (long)m_Cos1)>>15) 求得。
+	// m_CoffB  计算中间值，按 (s32)m_L2 - (s32)m_L1 求得。
 	s32 m_CoffA,m_CoffB;
+	// m_Angle  计算中间值，按 ((m_Pos + 32768)<<1) 求得。
 	Uint m_Angle;
+	// m_Deta1  计算中间值，按 labs((s32)m_Cos3 - (s32)m_Cos1) 求得。
+	// m_Deta2  计算中间值，按 labs((s32)m_Cos2 - (s32)m_Cos1) 求得。
+	// m_DetaCos  计算中间值，按 ((s32)m_Cos1 - (s32)m_Cos2) 求得。
 	s32 m_Deta1,m_Deta2,m_DetaCos;
+	// m_L1  取自 gIPMInitPos.LPhase[1]。
+	// m_L2  取自 gIPMInitPos.LPhase[0]。
 	u16 m_L1,m_L2;
 
 	m_Angle = ((m_Pos + 32768)<<1);					
@@ -288,10 +318,15 @@ void SynCalLdAndLq(Uint m_Pos)
     ki = (Rs/2*TDelay)*Tc/2(离散化，每载波周期调整2次)
        = Rs/3; 
 ************************************************************/
+// 计算电流调节器比例积分系数。
 void IPMCalAcrPIDCoff(void)
 {
+    // m_Long  计算中间值，按 (53050UL * (u32)(gMotorExtPer.LD>>1))/gBasePar.FullFreq01 求得。
     u32 m_Long; 
+    // m_UData  位置计算无符号中间值。
+    // m_BaseL  计算中间值，按 ((Ulong)gMotorInfo.Votage * 3678)/gMotorInfo.Current 求得。
     Uint m_UData,m_BaseL;
+	// m_Ulong  计算中间值，按 (((Ulong)gMotorExtReg.LD <<15) + m_BaseL) >>1 求得。
 	Ulong m_Ulong;
     
 	///电感基值为：阻抗基值/2*pi*最大频率
@@ -322,8 +357,14 @@ void IPMCalAcrPIDCoff(void)
     同步机电流环参数
 	Kp:Q12, Ki:Q16
 ************************************************/
+// 准备同步机电流环参数。
 void PrepPmsmCsrPrar()
 {     
+    // ImKp  计算中间值，按 (long)gVCPar.AcrImKp * gBasePar.FcSetApply / 100L 求得。
+    // ImKi  用于更新 gImAcrQ24.KI。
+    // ItKp  计算中间值，按 (long)gVCPar.AcrItKp * gBasePar.FcSetApply / 100L 求得。
+    // ItKi  用于更新 gItAcrQ24.KI。
+    // temp  计算中间值，按 32767L - gMotorInfo.FreqPer 求得。
     long    ImKp, ImKi, ItKp, ItKi, temp;
     int     sGain;  // 积分调整倍数
     
@@ -362,8 +403,10 @@ void PrepPmsmCsrPrar()
     gItAcrQ24.KP = Min(ItKp,16383);
 }
 // 同步机解耦计算，计算两相旋转电动势
+// 计算轴间耦合补偿电压。
 void PmDecoupleDeal()
 {
+    // temp  计算中间值，按 (long)gPmDecoup.Isd * gMotorExtPer.LD >> 13 求得。
     long temp;
     
     gPmDecoup.Omeg = Filter2(gRotorSpeed.SpeedApply, gPmDecoup.Omeg);  ///Q15, 实际转子速度
@@ -394,8 +437,10 @@ void PmDecoupleDeal()
 /*************************************************************
     对同步机弱磁中用的常数、变量进行初始化，在运行开始时执行一次
 *************************************************************/
+// 清理弱磁控制历史。
 void ResetParForPmsmFwc(void)
 {
+    // m_Current  用于更新 gPmFluxWeak.IdMax。
     u32 m_Current;
 
     gPmFluxWeak.IqLpf    = 0;
@@ -423,10 +468,16 @@ void ResetParForPmsmFwc(void)
 /*************************************************************
     同步机直接计算方式弱磁控制,F3-30=1
 *************************************************************/
+// 按反馈偏差调节弱磁量。
+// @return (m_s32<<12)。
 s32 PmsmFwcAdjMethod(void)
 {
+	// m_s32  计算中间值，按 gPmFluxWeak.AdIdIntg + ((s32)m_Ki * (s32)m_Deta) 求得。
 	s32 m_s32;
+    // m_Deta  计算中间值，按 gOutVolt.LimitOutVoltPer - gPmFluxWeak.VoltLpf 求得。
     s16 m_Deta;
+    // m_DetaAbs  计算中间值，按 abs(m_Deta) 求得。
+    // m_Ki  计算中间值，按 gFluxWeak.CoefFlux * m_DetaAbs 求得。
     u16 m_DetaAbs,m_Ki;
 
 	gPmFluxWeak.VoltLpf = Filter16(gUAmpTheta.Amp,gPmFluxWeak.VoltLpf);  //输出电压滤波值 Q12
@@ -462,10 +513,16 @@ s32 PmsmFwcAdjMethod(void)
 /************************************************************
     同步机自动调整运行频率 (降压降频控制)
 *************************************************************/
+// 调整同步机频率指令。
+// @return (gPmFluxWeak.AdFreq)。
 s16 PmsmFreqAdjMethod(void)
 {
+	// m_s32  计算中间值，按 gPmFluxWeak.AdFreqIntg + (((s32)m_Ki * (s32)m_Deta)) 求得。
 	s32 m_s32;
+    // m_Deta  计算中间值，按 gOutVolt.LimitOutVoltPer - gPmFluxWeak.VoltLpf 求得。
     s16 m_Deta;
+    // m_DetaAbs  计算中间值，按 abs(m_Deta) 求得。
+    // m_Ki  计算中间值，按 gFluxWeak.CoefFlux * m_DetaAbs 求得。
     u16 m_DetaAbs,m_Ki;
 
 	gPmFluxWeak.VoltLpf = Filter16(gUAmpTheta.Amp,gPmFluxWeak.VoltLpf);  //输出电压滤波值 Q12
@@ -497,9 +554,14 @@ s16 PmsmFreqAdjMethod(void)
 	     2、最大转矩电流比控制生效;
     令:i=Flux/[2*(Lq-Ld)], id=i-sqrt(i^2+iq^2), Flux=e/w
 *************************************************************/
+// 约束同步机最大转矩。
+// @return (m_Id)。
 s16 PmsmMaxTorqCtrl(void)
 {
+    // m_Id  计算中间值，按 (s16)(m_Current - (s32)qsqrt(m_s32)) 求得。
     s16 m_Id;
+    // m_Current  写入值来自 (m_Current * gPmFluxWeak.SalientRateCoff)/100。
+    // m_s32  计算中间值，按 gIMTSetApply.T >> 12 求得。
     s32 m_Current,m_s32;   
     
     m_s32 = gIMTSetApply.T >> 12;  //T轴电流给定值，Q12
@@ -522,10 +584,18 @@ s16 PmsmMaxTorqCtrl(void)
 /*************************************************************
     同步机弱磁控制--计算方法给定励磁电流给定
 *************************************************************/
+// 按模型计算弱磁电流。
+// @return 模型计算的直轴电流。
 s16 PmsmFwcCalMethod(void)
 {    
+	// m_s32  用于更新 m_Id1。
+	// m_Ud  计算中间值，按 (m_s32*(s32)m_Freq) >> 15 求得。
+	// m_Uq  计算中间值，按 (s32)qsqrt(m_s32) 求得。
 	s32 m_s32,m_Ud,m_Uq;
+    // m_Id  计算中间值，按 PmsmMaxTorqCtrl() 求得。
+    // m_Id1  取自 m_s32。
     s32 m_Id,m_Id1;
+    // m_Freq  计算中间值，按 abs(gRotorSpeed.SpeedApply) 求得。
     u16 m_Freq; 
 
     //m_s32 = gIMTSetApply.T>>12;	
@@ -564,9 +634,14 @@ s16 PmsmFwcCalMethod(void)
 /*************************************************************
     前馈+反馈的控制方式:当弱磁增益调为零时,为计算方式,,F3-30=2
 *************************************************************/
+// 合并模型给定与弱磁反馈调节量。
+// @return 叠加调节量后的直轴电流指令。
 s32 PmsmFwcMixMethod(void)
 {
+    // m_IdCal  计算中间值，按 PmsmFwcCalMethod() 求得。
+    // m_Deta  计算中间值，按 gOutVolt.LimitOutVoltPer - gPmFluxWeak.VoltLpf 求得。
     s16 m_IdCal,m_Deta;
+    // m_s32  本次调用的返回结果。
     s32 m_s32;
 
     m_IdCal = PmsmFwcCalMethod();
@@ -598,12 +673,20 @@ s32 PmsmFwcMixMethod(void)
 	(上电缓冲完成后执行)停机情况下，同步机编码器位置角校正函数
 	对绝对位置取16次平均值，再做判断，保证可靠。
 *************************************************************/
+// 停车时调整转子位置。
+// @return 1、m_Return。
 s16 IPMPosAdjustStop(void)
 {
+    // m_AbsPosTemp  用于更新 m_FirstPos。
+    // m_AbsPos  计算中间值，按 m_FirstPos + (u16)(m_TotalPosErr/100) 求得。
     u16  m_AbsPosTemp,m_AbsPos;
+    // m_Return  本次调用的返回结果。
     s16  m_Return = 0;
+    // m_FirstPos  首次检测位置。
     static u16 m_FirstPos = 0;
+    // m_Cnt  判断条件为 m_Cnt > 100。
     static u16 m_Cnt = 0;
+    // m_TotalPosErr  位置误差累计量。
     static s32 m_TotalPosErr = 0;
 
     if(m_Cnt > 100)

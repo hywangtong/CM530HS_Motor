@@ -11,12 +11,16 @@
 #include "MotorIPMSVC.h"
 
 // 全局变量定义
+// gFcCal  载波频率选择的计算状态。
 FC_CAL_STRUCT			gFcCal;
+// gSynPWM  同步调制档位和切换状态。
 SYN_PWM_STRUCT			gSynPWM;
 ANGLE_STRUCT			gPhase;		//角度结构
+// gDeadBand  死区补偿幅度及三相修正结果。
 DEAD_BAND_STRUCT		gDeadBand;
 
 // 同步调制频率分段表、载波比表、每载波周期步长表
+// gSynFreqTable  选择同步调制档位的频率分界。
 Uint const gSynFreqTable[10] =
 {
 		75,		113, 	169, 	250, 	355, 
@@ -25,12 +29,14 @@ Uint const gSynFreqTable[10] =
 //NC=	12		9		6		3
 };
 
+// gSynNcTable  同步档位对应的载波比。
 Uint const gSynNcTable[10] = 
 {
 		80,		60,		42,		30,		20,
 		12,		9,		6,		3,		1
 };
 
+// gSynStepAngleTable  各同步档位每次更新的角度步长。
 Ulong const gSynStepAngleTable[10] = 	//65536*65536/N
 {
 	53687091,	71582788,	102261126,	143165576,	214748365,	
@@ -56,11 +62,16 @@ int CompOnePhase(int phase, Uint Comp);
 
 注:10表示1k载波,100表示10k;
 ************************************************************/
+// 根据载波约束选择实际使用的频率。
 void CalCarrierWaveFreq(void)
 {
+	// m_TempLim  取自 60。
 	Uint	m_TempLim;
+    // m_MaxFc  取自 110。
     Uint    m_MaxFc;
+    // m_MinFc  取自 8。
     Uint    m_MinFc;
+    // m_FreqRealFlag  判断条件为 m_FreqRealFlag == 1。
     static u16 m_FreqRealFlag = 0;
 
 // 确定载波频率
@@ -309,10 +320,16 @@ StepPhase = (2^32)*f/fc = (2^32)*FreqSyn*FullFreq01/(32768*100)/fc
 	      = (2^32)*FreqSyn*FullFreq01/(32768*100)/(Fc*100/512)
   		  = (2^32)*512/32768/100/100*FreqSyn*FullFreq01/Fc
 ************************************************************/
+// 计算异步调制的相位步长。
+// @param FcApply 实际采用的载波频率。
 void AsynPWMAngleCal(Ulong FcApply)
 {
+	// m_HalfTc  用于更新 gPWM.gPWMPrd。
+	// m_AbsFreq  计算中间值，按 abs(gMainCmd.FreqSyn) 求得。
+	// m_Fc  取自 FcApply>>1。
 	Uint  m_HalfTc,m_AbsFreq,m_Fc;
 
+	// m_LData  用于更新 gPhase.StepPhase。
 	Ulong m_LData = (Ulong)PWM_CLOCK_HALF * 10000L * 512L;///512=2^9
 	if(FcApply > 61440)  ///12k
 	{
@@ -349,9 +366,16 @@ void AsynPWMAngleCal(Ulong FcApply)
 /************************************************************
 	同步调制下计算载波周期和每载波周期的角度变化步长
 ************************************************************/
+// 按同步档位及旋转方向选取角度步长。
 void SynPWMAngleCal(void)
 {
+	// m_AbsFreq  计算中间值，按 abs(gMainCmd.FreqSyn) 求得。
+	// m_HalfTc  用于更新 gPWM.gPWMPrd。
+	// m_Index  用于更新 gSynPWM.Index。
 	Uint  m_AbsFreq,m_HalfTc,m_Index;
+	// m_Fc  用于更新 gSynPWM.FcApply。
+	// m_Long  载波或相位换算的宽中间量。
+	// m_LData  计算中间值，按 (Ulong)PWM_CLOCK_HALF * 1000000L 求得。
 	Ulong m_Fc,m_Long,m_LData;
 
 	m_Index = 0;
@@ -434,6 +458,7 @@ void SynPWMAngleCal(void)
 随机PWN启用的条件是：
    异步调制 + 载频1k-6k之间 + Vf控制 + 手动选择启用；
 *************************************************************/
+// 处理软 PWM 的载波变化。
 void SoftPWMProcess(void)
 {
 	if(0 == EPwm1Regs.TBSTS.bit.CTRDIR)
@@ -448,8 +473,10 @@ void SoftPWMProcess(void)
 	计算输出电压的相位角：VF情况下直接累加
 	gMainCmd.FreqSet: 为功能传递的设定频率(标幺值表示);
 ************************************************************/
+// 累计角度并生成输出相位。
 void CalOutputPhase(void)
 { 
+    // m_Long  载波或相位换算的宽中间量。
     s32    m_Long;
     
 	//if(DC_CONTROL == gCtrMotorType) 	//直流制动
@@ -523,8 +550,11 @@ void CalOutputPhase(void)
 /*************************************************************
 	电流死区补偿极性判断
 *************************************************************/
+// 由三相相位求各自死区补偿。
 void CalDeadBandComp(void)
 {
+	// phase  单相补偿使用的相角。
+	// m_Com  取自 gDeadBand.Comp。
 	int   phase,m_Com;
 	//int	  DetaPhase;
 
@@ -571,10 +601,19 @@ void CalDeadBandComp(void)
 	这样的线性补偿可以有效避免高载波频率的震荡。	
 *************************************************************/
 #define C_LINE_DEAD_TIME_COMP         //是否使用电流过零点线性死区补偿
+// 按单相角度决定补偿方向和幅度。
+// @param phase 单相补偿使用的相角。
+// @param Comp 补偿幅值。
+// @return 带方向的单相死区补偿量。
 int CompOnePhase(int phase, Uint Comp)
 {
+	// m_Comp  计算中间值，按 (int)Comp 求得。
+	// m_Phase  取自 phase。
 	int  m_Comp,m_Phase;
 #ifdef 	C_LINE_DEAD_TIME_COMP
+	// m_AbsPhase  计算中间值，按 abs(m_Phase) 求得。
+	// m_LimitPhase  计算中间值，按 512*4 求得。
+	// m_Shift  计算中间值，按 (9+2) 求得。
 	Uint m_AbsPhase,m_LimitPhase,m_Shift;
 #endif
 

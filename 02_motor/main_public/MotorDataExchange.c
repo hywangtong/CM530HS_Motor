@@ -34,20 +34,29 @@ Uint gCoreSoftType = (CORE_SOFT_TYPE << 8) + CORE_IS_TEMP_SOFTWARE;             
 #define     NUM_05MS_M2F    5       // 驱动05ms传递给功能
 #define     NUM_TUNE_M2F    20      // 驱动调谐时传递给功能(2ms)
 
+// gSendToMotor05MsDataBuff  功能层写入的快速命令及频率给定。
 int  gSendToMotor05MsDataBuff[NUM_05MS_F2M];
+// gSendToMotor2MsDataBuff  功能层发送的慢速参数和电机配置。
 int  gSendToMotor2MsDataBuff[NUM_2ms_FUNC_TO_MOTOR + NUM_2ms_FUNC_TO_MOTOR_debug+3];
+// gSendToFunctionDataBuff  电机层回传的状态、故障及监视数据。
 int  gSendToFunctionDataBuff[NUM_2ms_MOTOR_TO_FUNC + NUM_2ms_MOTOR_TO_FUNC_debug];
+// gRealTimeToFunctionDataBuff  电机层实时反馈通道。
 int  gRealTimeToFunctionDataBuff[NUM_05MS_M2F];
+// gParaIdToFunctionDataBuff  电机辨识结果回传区。
 int  gParaIdToFunctionDataBuff[NUM_TUNE_M2F];
 
 Uint uReservedData;              // 保留参数
 
 
+// gPmFluxWeak  永磁电机弱磁调节量、积分历史和限幅参数。
 extern PMSM_FLUX_WEAK_STRUCT   gPmFluxWeak;
+// gTestView  main 中写入值来自 m_DetaTime。
+// gTestView1  第二个调试观察量。
 extern u16 gTestView,gTestView1;
 /**************************************************************
 	0.5Ms循环中，从功能模块获取需要的所有参数(暂时不传该组参数)
 *************************************************************/
+// 当前实现为空，保留接口供调用方使用。
 void ParSend05Ms(void)
 {
     //gRealTimeToFunctionDataBuff[0]	=	gUDC.uDC	;
@@ -57,8 +66,10 @@ void ParSend05Ms(void)
     //gRealTimeToFunctionDataBuff[4]	=	gOutVolt.VoltApply	;
 }
 
+// 解包运行命令、辨识编号和快速给定。
 void ParGet05Ms(void)
 {
+	// m_Data  用于更新 gGetParVarable.TuneType。
 	int m_Data;
 	
     gMainCmd.Command.all            =	gSendToMotor05MsDataBuff[0]	;
@@ -89,6 +100,7 @@ void ParGet05Ms(void)
 	
 }
 
+// 写回状态字、故障位和监视数据。
 void ParSend2Ms(void)
 {	
     gSendToFunctionDataBuff[0]	=	gMainStatus.StatusWord.all	;
@@ -184,6 +196,7 @@ void ParSend2Ms(void)
 	#endif
 }
 
+// 读取机型、额定值及控制参数。
 void ParGet2Ms(void)
 {    
     gSubCommand.all              =	gSendToMotor2MsDataBuff[0]	;  
@@ -346,6 +359,7 @@ void ParGet2Ms(void)
        
 }
 
+// 把辨识结果放入专用回传区。
 void ParSendTune(void)
 {
     gParaIdToFunctionDataBuff[0]	=	gMotorExtReg.R1	;

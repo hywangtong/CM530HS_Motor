@@ -29,13 +29,19 @@ extern void Main05msFunctionB(void);
 extern void Main05msFunctionC(void);
 extern void Main05msFunctionD(void);
 extern void Main0msFunction(void);
+// gTestView  main 中写入值来自 m_DetaTime。
+// gTestView1  调度观察用的第二个调试量。
 u16 gTestView,gTestView1;
 /***************************************************************
 -------------------------主程序部分-----------------------------
 ****************************************************************/
+// 初始化两层应用后按倒计时差调度四个时隙。
 void main(void)
 {					
+	// m_BaseTime  下计数定时器的时隙基准。
+	// m_DetaTime  当前计数与上次时隙基准的差。
 	Ulong m_BaseTime,m_DetaTime;
+	// m_LoopFlag  自增后取低两位选择主循环时隙。
 	Uint  m_LoopFlag;
    
    	InitSysCtrl();						// Step 1. Initialize System Control
@@ -144,6 +150,7 @@ void main(void)
 /***************************************************************
 	EPWM的周期中断(两次发波不小于约63.5us, 单次发波不小于48.5us)
 ****************************************************************/
+// 调用当前采样回调并应答 PIE 第一组。
 interrupt void ADC_Over_isr(void)
 {
     EALLOW;             //28035改为EALLOW保护
@@ -164,6 +171,7 @@ interrupt void ADC_Over_isr(void)
 /***************************************************************
 	EPWM的过流中断，对硬件过流信号处理
 ****************************************************************/
+// 进入硬件跳闸处理并应答第二组。
 interrupt void EPWM1_TZ_isr(void)
 {
 	DisableDrive();								//首先封锁输出
@@ -176,6 +184,7 @@ interrupt void EPWM1_TZ_isr(void)
 /***************************************************************
 	CBC触发的TZ中断，中断中强制关闭驱动使能信号
 ****************************************************************/
+// 记录逐周期限流事件供 ADC 回调处理。
 interrupt void EPWM2_TZ_isr(void)
 {               
 	DisableDrive();								//首先封锁输出,周期中断中开启

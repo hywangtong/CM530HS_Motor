@@ -12,26 +12,38 @@
 
 // 全局变量定义
 VF_INFO_STRUCT			gVFPar;		//VF参数
+// gVFAutoVar  V/F 自动转矩提升的中间状态。
 VF_AUTO_TORQUEBOOST_VAR gVFAutoVar;
 
+// gWsComp  转差补偿量和滤波状态。
 VF_WS_COMP_STRUCT		gWsComp;
+// gVarAvr  V/F 平均值计算的累计状态。
 VAR_AVR_STRUCT			gVarAvr;
 //VF_CURRENT_CONTROL      gVfCsr;
 
 OVER_SHOCK_STRUCT		gVfOsc;	//抑制振荡用结构变量
+// gOscAmp  振荡幅值统计。
 THREE_ORDER_FILTER      gOscAmp;
 
 // Vf 失速控制相关变量
+// gVfOverUdc  母线过压调节状态。
 VF_OVER_UDC_DAMP        gVfOverUdc;
+// gOvCur2  第二组过流调节状态。
 OVER_CURRENT_DAMP2	    gOvCur2;
+// gVfFreq2  V/F 频率目标和过流、过压调节步长。
 VF_FREQ_DEAL            gVfFreq2;
 
+// gOvCur  V/F 过流限制的频率调整状态。
 OVER_CURRENT_DAMP	    gOvCur;
+// gOvUdc  母线过压阈值及当前频率调节步长。
 OVER_UDC_CTL_STRUCT		gOvUdc;
 
+// gHVfOscDamp  振荡阻尼调节的历史值和输出。
 HVF_OSC_DAMP_STRUCT     gHVfOscDamp;
 HVF_OSC_JUDGE_INDEX     gHVfOscIndex;           // HVf 振荡系数的计算
+// gHVfDeadBandCompOpt  高频 V/F 死区补偿参数。
 HVF_DB_COMP_OPT         gHVfDeadBandCompOpt; 
+// gHVfCur  V/F 抑振控制的电流分量。
 MT_STRUCT				gHVfCur;
 
 // 文件内部函数声明
@@ -50,6 +62,7 @@ void VFOVUdcLimit(void);
 调用条件:无
 函数功能:初始化运行中用到的变量
 ************************************************************/
+// 初始化 V/F 补偿和限制状态。
 void VfVarInitiate(void)  //VF运行变量初始化函数
 {
     gVFPar.FreqApply = 0;
@@ -92,8 +105,10 @@ void VfVarInitiate(void)  //VF运行变量初始化函数
 /************************************************************
 	减速中持续过电压处理
 ************************************************************/
+// 按母线电压调整过压限制。
 void VFOVUdcLimit(void)
 {
+	// m_Mid  计算中间值，按 ((Ulong)gOvUdc.Limit * 3932L)>>12 求得。
 	int	m_Mid;
 
 	m_Mid = ((Ulong)gOvUdc.Limit * 3932L)>>12;			//0.96
@@ -119,12 +134,28 @@ void VFOVUdcLimit(void)
 调用条件:
 函数功能:根据给定频率和VF曲线，计算输出电压
 ************************************************************/
+// 从 V/F 曲线求输出电压。
+// @param freq 频率输入。
+// @return 当前 V/F 工作点的输出电压。
 int CalOutVotInVFStatus(int freq)
 {
+	// m_Freq2  计算中间值，按 ((Ulong)m_AbsFreq * (Ulong)m_AbsFreq)>>15 求得。
+	// m_MotorFreq2  计算中间值，按 ((Ulong)gMotorInfo.FreqPer * (Ulong)gMotorInfo.FreqPer)>>15 求得。
 	Uint m_Freq2,m_MotorFreq2;
+	// m_AbsFreq  计算中间值，按 abs(freq) 求得。
 	int  m_AbsFreq;
+    // mVolt  计算中间值，按 (((long)m_HighVolt * (long)m_DetaFreq)/m_HighFreq) + m_LowVolt 求得。
     int  mVolt;
+	// m_DetaFreq  计算中间值，按 gMainCmd.FreqReal - m_LowFreq 求得。
+	// m_LowFreq  低频区间参考频率。
+	// m_HighFreq  取自 m_VFLineFreq1。
+	// m_LowVolt  取自 gVFPar.VFTorqueUp。
+	// m_HighVolt  取自 gVFPar.VFLineVolt1。
 	long m_DetaFreq,m_LowFreq,m_HighFreq,m_LowVolt,m_HighVolt;
+    // m_VFLineFreq1  用于更新 m_HighFreq。
+    // m_VFlineFreq2  用于更新 m_HighFreq。
+    // m_VFLineFreq3  用于更新 m_HighFreq。
+    // m_Frequency  用于更新 m_HighFreq。
     long m_VFLineFreq1,m_VFlineFreq2,m_VFLineFreq3,m_Frequency;
     
 	m_AbsFreq = abs(freq);
@@ -226,8 +257,13 @@ int CalOutVotInVFStatus(int freq)
 /*************************************************************
 	转矩提升处理，由I*R计算提升电压，提升电压和VF计算电压矢量加
 *************************************************************/
+// 求低频转矩提升量。
 void CalTorqueUp(void)
 {
+	// m_DetaFreq  计算中间值，按 m_MaxFreqUp - abs(gMainCmd.FreqSyn) 求得。
+	// m_VoltUp  用于更新 gOutVolt.detVfVoltUp。
+	// m_ZeroUp  计算中间值，按 (((Ulong)gVFPar.VFTorqueUp)<<12)/1000 求得。
+	// m_MaxFreqUp  计算中间值，按 (((Ulong)gVFPar.VFTorqueUpLim)<<15)/gBasePar.FullFreq 求得。
 	int m_DetaFreq, m_VoltUp, m_ZeroUp, m_MaxFreqUp;
     
 // some case Vf_curve needn't torque up compensation
@@ -271,12 +307,21 @@ void CalTorqueUp(void)
 /************************************************************
      VF自动转矩提升和转差补偿公共变量计算
 ************************************************************/
+// 组合转差与转矩提升补偿。
 void VFWsTorqueBoostComm(void)
 {
+    // m_CurrentPro  取自 gLineCur.CurPer。
+    // m_AngleCos  计算中间值，按 (((long)m_iTempVar1)<<14) / gVFAutoVar.VfCurrentIs 求得。
+    // m_ResistanceVolt  计算中间值，按 ((Ulong)gMotorExtPer.R1 * (Ulong)gVFAutoVar.VfCurrentIs)>>16 求得。
     int    m_CurrentPro,m_AngleCos,m_ResistanceVolt;
+    // m_RVcos  计算中间值，按 ((long)m_ResistanceVolt * (long)m_AngleCos)>>14 求得。
     int    m_RVcos;
+    // m_lTempVar  计算中间值，按 ( 0x4000L<<14) - (long)m_AngleCos * (long)m_AngleCos 求得。
     long   m_lTempVar;
+    // m_iTempVar1  计算中间值，按 abs(gIMTQ12.T) 求得。
+    // m_iTempVar2  用于更新 gVFAutoVar.VfReverseAngle。
     int    m_iTempVar1,m_iTempVar2;
+    // m_NewMT  通过 T 等成员访问的状态。
     MT_STRUCT_Q24  m_NewMT;
 
     m_CurrentPro = gLineCur.CurPer;//gIAmpTheta.Amp    
@@ -340,9 +385,16 @@ void VFWsTorqueBoostComm(void)
 调用条件:
 函数功能:VF自动转矩提升，根据电流计算电压补偿量
 ************************************************************/
+// 按运行反馈计算自动转矩提升。
 void VFAutoTorqueBoost(void)
 {
+    // m_lTempVar1  计算中间值，按 (long)gVFAutoVar.VfRIsSinFai * (long)gVFAutoVar.VfRIsSinFai 求得。
+    // m_lVoltDeta  计算中间值，按 ((long)(gVFAutoVar.DestinationVolt - m_TempVolt))<<5 求得。
     long  m_lTempVar1,m_lVoltDeta;
+    // m_iEsVolt  用于更新 m_TempVolt。
+    // m_iEsnVolt  用于更新 m_TempVolt。
+    // m_LowerLimit  用于更新 gVFAutoVar.AutoTorquePID.Min。
+    // m_TempVolt  取自 m_iEsnVolt。
     int   m_iEsVolt,m_iEsnVolt,m_LowerLimit,m_TempVolt;
     
     m_lTempVar1  = (long)gVFAutoVar.VfRIsSinFai * (long)gVFAutoVar.VfRIsSinFai;
@@ -489,8 +541,11 @@ void VFAutoTorqueBoost(void)
 /************************************************************
 	转差补偿处理
 ************************************************************/
+// 计算转差频率补偿。
 void VFWSCompControl(void)
 {
+    // m_WsWindage  判断条件为 m_WsWindage > 0x2000。
+    // m_WsCurrentIm  计算中间值，按 abs(gWsComp.WsCompMTApply.M) 求得。
     int m_WsWindage, m_WsCurrentIm;
 
     m_WsWindage = 0;
@@ -561,9 +616,12 @@ VF过励磁理：
 输入变量: 调制系数 gRatio;
 输出变量: 调制系数 gRatio;
 ************************************************************/
+// 控制 V/F 运行的过励磁。
 void VFOverMagneticControl()
 {
+	// m_UDCDesired  用于更新 gVarAvr.UDCFilter。
 	Uint    m_UDCDesired;
+    // m_AVR  计算中间值，按 (((long)gVarAvr.UDCFilter)<<12)/gInvInfo.BaseUdc - 4096 求得。
     Uint    m_AVR;
     //Uint    m_Ratio;
 
@@ -608,8 +666,10 @@ VF 控制过程:
     频率生成:   gMainCmd.FreqSetApply
     电压生成:   gOutVolt.Volt
 ************************************************************/
+// 更新 V/F 速度控制量。
 void VFSpeedControl()
 {
+    // slipComp  计算中间值，按 gWsComp.CompFreq >>16 求得。
     int slipComp;
 //    int mVolt;
 
@@ -629,10 +689,19 @@ void VFSpeedControl()
 
     
 // 沿用280xp的失速控制
+// 根据过流程度限制频率变化。
 void VfOverCurDeal()
 {
+	// m_Cur  用于更新 gOvCur.CurBak。
+	// m_DetaCur  计算中间值，按 m_Cur - gOvCur.CurBak 求得。
+	// m_Coff  取自 gVFPar.ocGain。
 	int  m_Cur,m_DetaCur,m_Coff;
+	// m_LimHigh  计算中间值，按 ((long)gOvCur.CurLim * 3891L)>>12 求得。
+	// m_LimLow  计算中间值，按 ((long)gOvCur.CurLim * 3605L)>>12 求得。
+	// m_MaxStep  取自 gOvCur.MaxStepLow。
+	// m_AddStep  计算中间值，按 (20 - m_Coff) 求得。
 	int	 m_LimHigh,m_LimLow,m_MaxStep,m_AddStep;
+	// m_Data  计算中间值，按 (13200-100 * m_Coff) 求得。
 	int	 m_Data;
 
 	//电流当前状态判断
@@ -760,9 +829,18 @@ void VfOverCurDeal()
 
 }
 
+// 根据母线过压调整频率步长。
 void VfOverUdcDeal()
 {
+	// m_High  取自 gOvUdc.Limit。
+	// m_Mid  计算中间值，按 ((Ulong)gOvUdc.Limit * 3932L)>>12 求得。
+	// m_Low  取自 6100。
+	// m_Coff  用于更新 gOvUdc.ExeCnt。
 	int m_High,m_Mid,m_Low,m_Coff;
+	// m_Udc  用于更新 gOvUdc.UdcBak。
+	// m_DetaU  计算中间值，按 m_Udc - gOvUdc.UdcBak 求得。
+	// m_Add1  频率增量中间值。
+	// m_Add2  取自 2。
 	int	m_Udc,m_DetaU,m_Add1,m_Add2;
 
 	m_Udc = gUDC.uDC;
@@ -895,9 +973,17 @@ void VfOverUdcDeal()
 	gOvUdc.Flag &= 0xFFFC;					//清除单拍设置的标志
 }
 
+// 协调过流、过压限制和正常频率目标。
 void VfFreqDeal()
 {
+	// m_Deta  计算中间值，按 abs(m_Freq) - abs(gMainCmd.FreqSet) 求得。
+	// m_Step  取自 m_StepOI。
+	// m_StepOI  用于更新 m_Step。
+	// m_StepOU  用于更新 m_Step。
+	// m_Freq  用于更新 gVFPar.FreqApply。
+	// m_Dir  取自 gMainCmd.FreqSet。
 	int  m_Deta,m_Step,m_StepOI,m_StepOU,m_Freq,m_Dir;//m_Flag;
+	// VfStepSet  用于更新 gOvUdc.StepBak。
 	int VfStepSet;
 
 	VFOVUdcLimit();
@@ -996,8 +1082,10 @@ void VfFreqDeal()
 HVF:
     计算振荡系数，可用在判断振荡程度；
 ************************************************************/
+// 在随频率变化的窗口内统计振荡指标。
 void VfOscIndexCalc()
 {
+    // curPhase  用于更新 gHVfOscIndex.maxAngle。
     int curPhase;
     
     if((gCtrMotorType != ASYNC_VF) ||
@@ -1031,14 +1119,22 @@ void VfOscIndexCalc()
 }
 
 // 异步机 HVf 的死区补偿
+// 计算高频 V/F 的死区补偿。
 void HVfDeadBandComp()
 {
+	// phase  取自 gHVfDeadBandCompOpt.CurPhasePredict。
+	// m_Com  用于更新 gDeadBand.CompU。
 	int   phase,m_Com;
+	// tempL  计算中间值，按 gHVfDeadBandCompOpt.DbOptActHFreq - gMainCmd.FreqReal 求得。
 	long  tempL;
+    // tempSect  计算中间值，按 gHVfDeadBandCompOpt.CurPhaseFeed / 10922 求得。
     int   tempSect;
 
+    // phase_sect  计算中间值，按 gHVfDeadBandCompOpt.CurPhaseFeed - tempSect * 10922 求得。
     int   phase_sect;
+    // phase_sect_pre  计算中间值，按 gHVfDeadBandCompOpt.CurPhaseFeed_pre - tempSect * 10922 求得。
     int   phase_sect_pre;
+    // temp  V/F 计算暂存值。
     int   temp;
 
 // 确定补偿量
@@ -1115,10 +1211,13 @@ void HVfDeadBandComp()
     else if(phase > 0)                          gDeadBand.CompW = -m_Com;
 }
 
+// 按振荡检测结果施加阻尼。
 void HVfOscDampDeal()
 {
    // int  tempLg;
+    // tempVolt  补偿前后电压计算暂存量。
     int  tempVolt;
+	// VoltRs  计算中间值，按 (long)gMotorExtPer.R1 * gMotorExtPer.IoVsFreq >> 16  求得。
 	long   VoltRs;
 	
     gHVfOscDamp.CurMagSet = gMotorExtPer.IoVsFreq;
@@ -1155,18 +1254,28 @@ Q-current:      Q12
 Q-resistance:   Q16
 Q-voltage:      Qxx
 **********************************************************************/
+// 重新分解用于抑振的电流分量。
 void HVfCurReDecomp()
 {
+    // m_CosPhi  计算中间值，按 qsin(16384 - gIAmpTheta.PowerAngle) 求得。
     int     m_CosPhi;     // Q15, angle phi is the angle of power factor
+    // m_SinPhi  计算中间值，按 qsin(gIAmpTheta.PowerAngle) 求得。
     int     m_SinPhi;     // Q15,
+    // m_AntiVolt  计算中间值，按 (temp1 + temp2 - temp3) << 12 求得。
     long    m_AntiVolt;
+    // m_ResVolt  计算中间值，按 (long)((Ulong)gLineCur.CurPer * gMotorExtPer.R1 >> 16) 求得。
     long    m_ResVolt;
 
+    // m_phi2  计算中间值，按 atan((int)temp1, (int)temp2) 求得。
     int m_phi2;
+    // mDir  计算中间值，按 (gMainCmd.FreqSyn >= 0) ? 1 : -1 求得。
     int mDir;
 
+    // temp1  计算中间值，按 (long)gOutVolt.VoltApply * gOutVolt.VoltApply >> 12 求得。
     long temp1;
+    // temp2  计算中间值，按 m_ResVolt * m_ResVolt >> 12 求得。
     long temp2;
+    // temp3  计算中间值，按 gOutVolt.VoltApply * m_ResVolt >> 12 求得。
     long temp3;
     
     // prepare reistance value, in p.u.

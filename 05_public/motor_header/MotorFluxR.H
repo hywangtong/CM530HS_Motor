@@ -16,12 +16,16 @@ extern "C" {
 /************************************************************/
 /***********************结构体定义***************************/
 typedef struct SVC_FLUX_CAL_STRUCT_DEF {
+	// FilterTime  滤波时间参数。
 	long 	FilterTime;
+	// SampleTime  ReadRTPos 中写入值来自 GetTime()。
 	Uint 	SampleTime;
 }SVC_FLUX_CAL_STRUCT;	//计算磁通用的变量集合
 
 typedef struct FLUX_STRUCT_DEF{
+    // Amp  矢量幅值。
     Ulong   Amp;
+	// Theta  相角。
 	long    Theta;
 }FLUX_ROTOR_STRUCT
 /************************************************************/
@@ -29,6 +33,7 @@ typedef struct FLUX_STRUCT_DEF{
 //extern MT_STRUCT                gABVoltSet;		//αβ坐标轴下定子给定电压
 //extern ALPHABETA_STRUCT		    gABFluxS;		//αβ坐标轴下定子磁通
 extern ALPHABETA_STRUCT		        gABFluxR;		//αβ坐标轴下转子磁通
+// gFluxR  转子磁链估算状态。
 extern FLUX_ROTOR_STRUCT            gFluxR;
 //extern ALPHABETA_STRUCT		    gABFluxR_obs;	    //αβ坐标轴下转子磁通观测值
 //extern ALPHABETA_STRUCT		    gABFluxS_obs;	    //αβ坐标轴下转子磁通观测值

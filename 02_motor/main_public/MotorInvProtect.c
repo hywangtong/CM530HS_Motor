@@ -9,14 +9,21 @@
 #include "MotorInvProtectInclude.h"
 
 // // È«¾Ö±äÁ¿¶¨Òå
+// gOverLoad  µç»ú¼°±äÆµÆ÷µÄ¹ıÔØÀÛ¼Æ×´Ì¬¡£
 OVER_LOAD_PROTECT		gOverLoad;
+// gPhaseLose  Êä³öÈ±Ïà¼ì²âµÄ¸÷ÏàÍ³¼Æ¡£
 PHASE_LOSE_STRUCT		gPhaseLose;
+// gInLose  ÊäÈëÈ±ÏàÅĞ¾İµÄ²ÉÑùºÍ¼ÆÊ±¡£
 INPUT_LOSE_STRUCT		gInLose;
+// gLoadLose  µôÔØ¼ì²â×´Ì¬ºÍ³ÖĞøÊ±¼ä¡£
 LOAD_LOSE_STRUCT		gLoadLose;
+// gFanCtrl  ·çÉÈÆôÍ£ÇëÇóÓëÑÓÊ±¡£
 FAN_CTRL_STRUCT			gFanCtrl;
 Ulong					gBuffResCnt;	//»º³åµç×è±£»¤±äÁ¿
 Uint16                  gErrUdc;//¹ÊÕÏÊ±Ä¸ÏßµçÑ¹
+// gCBCProtect  ÖğÖÜÆÚÏŞÁ÷ÊÂ¼ş±êÖ¾¼°·ÖÏàÍ³¼Æ¡£
 CBC_PROTECT_STRUCT		gCBCProtect;
+// gError  µç»ú±£»¤Î»Í¼Óë¹ÊÕÏÏÖ³¡¡£
 struct FAULT_CODE_INFOR_STRUCT_DEF  gError;
 
 //±äÆµÆ÷ºÍµç»úµÄ¹ıÔØ±í
@@ -47,6 +54,7 @@ Uint const gInvOverLoadTableForP[9] =       /*±í³¤¶È10£»±í²½³¤4%£»±í×îĞ¡Öµ:105%£
 };
 
 //±äÆµÆ÷¹ıÔØÀÛ¼ÆÁ¿µÄÏû³ıÏµÊı
+// gInvOverLoadDecTable  ±äÆµÆ÷¹ıÔØÀÛ¼ÆÁ¿µÄË¥¼õ²ÎÊı±í¡£
 Ulong const gInvOverLoadDecTable[12] =
 {
         (65536L*60/2),      //0%±äÆµÆ÷µçÁ÷    0.2·ÖÖÓÏû³ı¹ıÔØ
@@ -63,6 +71,7 @@ Ulong const gInvOverLoadDecTable[12] =
 };
 
 #define C_MOTOR_OV_TAB_NUM      15
+// gMotorOverLoadBaseTable  µç»ú¹ıÔØ¼ÆËãµÄ»ù×¼±í¡£
 Uint const gMotorOverLoadBaseTable[C_MOTOR_OV_TAB_NUM] =
 {
 		6000,			//110%µç»úµçÁ÷  2Ğ¡Ê±¹ıÔØ,µ¥Î»1s
@@ -83,6 +92,7 @@ Uint const gMotorOverLoadBaseTable[C_MOTOR_OV_TAB_NUM] =
 		 6             //250%µç»úµçÁ÷  6S¹ıÔØ
 };
 
+// gMotorOverLoadTable  MotorOverLoadTimeGenerate ÖĞĞ´ÈëÖµÀ´×Ô mMotorOverLoadTime¡£
 Uint gMotorOverLoadTable[C_MOTOR_OV_TAB_NUM] =
 {
 		72000,				//110%µç»úµçÁ÷  2Ğ¡Ê±¹ıÔØ£¬µ¥Î»0.1s
@@ -107,6 +117,7 @@ Uint gMotorOverLoadTable[C_MOTOR_OV_TAB_NUM] =
 #define C_MOTOR_OV_STEP_CUR     100
 
 //µç»ú¹ıÔØÀÛ¼ÆÁ¿µÄÏû³ıÏµÊı
+// gMotorOverLoadDecTable  µç»ú¹ıÔØÁ¿µÄË¥¼õ²ÎÊı±í¡£
 Ulong const gMotorOverLoadDecTable[12] =
 {
         (65536L*60/10),     //0%µç»úµçÁ÷    1.0·ÖÖÓÏû³ı¹ıÔØ
@@ -123,6 +134,7 @@ Ulong const gMotorOverLoadDecTable[12] =
 };
 
 // //ÎÂ¶ÈÇúÏß±í
+// gTempTableP44X  P44X ÎÂ¶È²é±íÊı¾İ¡£
 Uint const gTempTableP44X[23] =
 {
 		624,614,603,590,576,561,		//6
@@ -130,6 +142,7 @@ Uint const gTempTableP44X[23] =
 		419,395,373,350,327,305,		//6
 		284,264,244,226,208				//5
 };
+// gTempTableP8XX  P8XX ÎÂ¶È²é±íÊı¾İ¡£
 Uint const gTempTableP8XX[23] =
 {
 		475,451,426,400,374,348,		//6
@@ -138,6 +151,7 @@ Uint const gTempTableP8XX[23] =
 		110,100,91, 83, 76				//5
 };
 #if 0
+// gTempTableBSMXX  TemperatureCheck ·ÃÎÊµÄÊı¾İ¡£
 Uint const gTempTableBSMXX[23] =
 {
 		486,461,435,412,386,361,		//6
@@ -147,6 +161,7 @@ Uint const gTempTableBSMXX[23] =
 };
 #else
 //ÎÂ¶ÈÇúÏß±í,Ã¿Ò»¼ä¸ôµãÎª4¶È
+// gTempTableBSMXX  TemperatureCheck ·ÃÎÊµÄÊı¾İ¡£
 Uint const gTempTableBSMXX[23] =
 {
 		486,461,435,412,378,345,		//6
@@ -159,6 +174,7 @@ Uint const gTempTableBSMXX[23] =
 		//18,  19,  20, 21,  22
 };
 #endif
+// gTempTableSEMIKON  SEMIKON ÎÂ¶È²é±íÊı¾İ¡£
 Uint const gTempTableSEMIKON[23] =
 {
 		558,519,480,451,418,392,		//6
@@ -166,6 +182,7 @@ Uint const gTempTableSEMIKON[23] =
 		278,269,262,254,247,243,		//6
 		237,233,229,226,224				//5
 };
+// gTempTableWAIZHI  ÍâÖÃÎÂ¶È´«¸ĞÆ÷²é±íÊı¾İ¡£
 Uint const gTempTableWAIZHI[23] =
 {
 		655,609,563,518,473,430,		//6
@@ -192,10 +209,14 @@ void    BrakeResShortProtect(void);
 	±äÆµÆ÷±£»¤´¦Àí
 ************************************************************/
 //µç»ú¹ıÔØÇúÏßÉú³Éº¯Êı
+// Éú³Éµç»ú¹ıÔØÊ±¼ä²ÎÊı¡£
 void MotorOverLoadTimeGenerate(void)
 {
+	// i  gMotorOverLoadBaseTable µÄÏÂ±ê¡£
 	u16 i;
+	// mMotorOverLoadTime  ÓÃÓÚ¸üĞÂ gMotorOverLoadTable[i]¡£
 	u32 mMotorOverLoadTime;
+	// s_MotorOvloadGain  È¡×Ô gComPar.MotorOvLoad¡£
 	static int s_MotorOvloadGain;
 
 //Ö»ÓĞµ±µç»ú¹ıÔØ±£»¤ÔöÒæ·¢Éú±ä»¯Ê±²Å¸üĞÂ±£»¤µã£¬½ÚÊ¡ÔËĞĞÊ±¼ä
@@ -220,6 +241,7 @@ void MotorOverLoadTimeGenerate(void)
 	
 	s_MotorOvloadGain = gComPar.MotorOvLoad;
 }
+// Ö´ĞĞ¸÷Ïî±£»¤¼ì²éÓë¸¨ÖúÉè±¸¿ØÖÆ¡£
 void InvDeviceControl(void)			
 {
 	SoftWareErrorDeal();				//³ö´í´¦Àí
@@ -243,6 +265,7 @@ void InvDeviceControl(void)
 	Èí¼ş¹ÊÕÏ´¦Àí
 Í£»ú×´Ì¬Ò²¿ÉÄÜ±¨¹ıÁ÷¹ÊÕÏ¡¢¹ıÑ¹¹ÊÕÏ
 *************************************************************/
+// ºÏ²¢Èí¼şÅĞ¾İ²¢¸üĞÂ¹ÊÕÏÎ»¡£
 void SoftWareErrorDeal(void)					
 {
 // ¿ªÊ¼ÅĞ¶ÏÈí¼ş¹ÊÕÏ
@@ -361,11 +384,20 @@ void SoftWareErrorDeal(void)
 ±í¸ñÅÅÁĞ·½Ê½£ºÃ¿4¶È×÷Ò»¸öÊı¾İ£¬ÆğÊ¼µØÖ·Êı¾İÎª12¶È£¬Êı¾İÖµÎªAD²ÉÑùÖµ
 AD²ÉÑùÖµ£ºAD_RESULT>>6
 ************************************************************/
+// ¼ì²éÎÂ¶ÈÊÇ·ñÂú×ã±£»¤Ìõ¼ş¡£
 void TemperatureCheck(void)
 {
+	// m_pTable  ¼ÆËãÖĞ¼äÖµ£¬°´ (Uint *)gTempTableBSMXX ÇóµÃ¡£
 	Uint    * m_pTable;
+	// m_TempAD  ¼ÆËãÖĞ¼äÖµ£¬°´ (gTemperature.TempAD>>6) ÇóµÃ¡£
+	// m_IndexLow  m_pTable µÄÏÂ±ê¡£
+	// m_IndexHigh  m_pTable µÄÏÂ±ê¡£
+	// m_Index  ÓÃÓÚ¸üĞÂ m_IndexHigh¡£
+	// m_ErrTemp  È¡×Ô 85¡£
 	Uint    m_TempAD,m_IndexLow,m_IndexHigh,m_Index,m_ErrTemp;
+	// m_LimtCnt  ÅĞ¶ÏÌõ¼şÎª m_LimtCnt < 7¡£
 	Uint    m_LimtCnt;
+    // mType  ÓÃÓÚ¸üĞÂ gTemperature.TempBak¡£
     Uint    mType;
 
 	//...×¼±¸ÎÂ¶È±í,690VµÄÎÂ¶È²ÉÑùºÍ±£»¤Óë380V»úĞÍ´óÓÚ27µÄÒ»ÖÂ
@@ -471,9 +503,15 @@ void TemperatureCheck(void)
 /************************************************************
 	Êä³öÈ±Ïà¼ì²â
 ************************************************************/
+// ¸ù¾İÈıÏàÊä³öÅĞ¶ÏÈ±Ïà¡£
 void OutputPhaseLoseDetect(void)			
 {
+	// m_U  ¼ÆËãÖĞ¼äÖµ£¬°´ gPhaseLose.TotalU/gPhaseLose.Cnt ÇóµÃ¡£
+	// m_V  ¼ÆËãÖĞ¼äÖµ£¬°´ gPhaseLose.TotalV/gPhaseLose.Cnt ÇóµÃ¡£
+	// m_W  ¼ÆËãÖĞ¼äÖµ£¬°´ gPhaseLose.TotalW/gPhaseLose.Cnt ÇóµÃ¡£
 	Uint m_U,m_V,m_W;
+	// m_Max  ÓÃÓÚ¸üĞÂ gPhaseLose.errMaxCur¡£
+	// m_Min  ÓÃÓÚ¸üĞÂ gPhaseLose.errMinCur¡£
 	Uint m_Max,m_Min;
 
 	/*gPhaseLose.TotalU += abs(gIUVWQ24.U >> 12);
@@ -526,6 +564,7 @@ void OutputPhaseLoseDetect(void)
 	OutputLoseReset();			
 }
 
+// ÀÛ»ıÊä³öÈ±Ïà¼ì²âÊı¾İ¡£
 void OutputLoseAdd(void)		//Êä³öÈ±Ïà¼ì²âÀÛ¼ÓµçÁ÷´¦Àí
 {
 	gPhaseLose.TotalU += abs(gIUVWQ24.U >> 12);
@@ -536,6 +575,7 @@ void OutputLoseAdd(void)		//Êä³öÈ±Ïà¼ì²âÀÛ¼ÓµçÁ÷´¦Àí
 	gPhaseLose.Cnt ++;
 }
 
+// Çå³ıÊä³öÈ±ÏàÍ³¼Æ¡£
 void OutputLoseReset(void)		//Êä³öÈ±Ïà¼ì²â¸´Î»¼Ä´æÆ÷´¦Àí
 {
 	gPhaseLose.Cnt = 0;
@@ -555,6 +595,7 @@ void OutputLoseReset(void)		//Êä³öÈ±Ïà¼ì²â¸´Î»¼Ä´æÆ÷´¦Àí
 28035DspµÄVOEĞÅºÅÊÇµ¥¶ÀµÄ£¬È±Ïà²ÉÑùÎªPLĞÅºÅ£»
 18.5kw ÒÔÉÏ²ÅÓĞÈ±ÏàµçÂ·
 ************************************************************/
+// ÅĞ¶ÏÊäÈë²àÈ±ÏàÌõ¼ş¡£
 void InputPhaseLoseDetect(void)			
 {
 	if(((STATUS_RUN!=gMainStatus.RunStep)&&(STATUS_SPEED_CHECK!=gMainStatus.RunStep)  //ÔËĞĞ»ò×ªËÙ¸ú×Ù×´Ì¬²Å¼ì²â
@@ -622,6 +663,7 @@ void InputPhaseLoseDetect(void)
 4£©	Ä£¿éÎÂ¶ÈµÍÓÚ40¶È£¬·çÉÈÍ£Ö¹£»ÎÂ¶È¸ßÓÚ42¶È·çÉÈÔËĞĞ£»40¡«42¶ÈÖ®¼ä²»±ä»¯¡£
 5)	·çÉÈÆô¶¯ºóÖÁÉÙ10Ãë²Å¹Ø±Õ
 ************************************************************/
+// °´µ±Ç°ÔËĞĞ¼°É¢ÈÈÌõ¼ş¿ØÖÆ·çÉÈ¡£
 void ControlFan(void)						
 {
 	if(gMainStatus.RunStep == STATUS_LOW_POWER)
@@ -660,11 +702,22 @@ void ControlFan(void)
 /************************************************************
 	±äÆµÆ÷ºÍµç»ú¹ıÔØ±£»¤
 ************************************************************/
+// ÀÛ¼Æ±äÆµÆ÷ºÍµç»úµÄ¹ıÔØÁ¿¡£
 void OverLoadProtect(void)				
 {
+	// m_LDeta  ±£»¤ÅĞ¾İµÄ³¤ÕûĞÍ²îÖµ¡£
 	Ulong m_LDeta = 0;
+	// m_Cur  È¡×Ô gLineCur.CurPer¡£
+	// m_Data  ¼ÆËãÖĞ¼äÖµ£¬°´ gOverLoad.FilterRealFreq * 3 + 31207 ÇóµÃ¡£
+	// m_Index  gMotorOverLoadTable µÄÏÂ±ê¡£
+	// m_CurBaseInv  È¡×Ô gLineCur.CurBaseInv¡£
 	Uint m_Cur,m_Data,m_Index,m_CurBaseInv;
+	// m_TorCurBottom  È¡×Ô 1200¡£
+	// m_TorCurUpper  È¡×Ô 2100¡£
+	// m_TorCurStep  È¡×Ô 100¡£
+	// m_TorCurData  ÓÃÓÚ¸üĞÂ m_Data¡£
 	Uint m_TorCurBottom,m_TorCurUpper,m_TorCurStep,m_TorCurData;
+    // m_TorCurLine  ¼ÆËãÖĞ¼äÖµ£¬°´ (Uint *)gInvOverLoadTable ÇóµÃ¡£
     Uint *m_TorCurLine;
 
     m_CurBaseInv = gLineCur.CurBaseInv;
@@ -862,10 +915,19 @@ void OverLoadProtect(void)
 //µ¥¹Ü³ÖĞøÖğ²¨ÏŞÁ÷Ê±¼ä³¬¹ı5000ms±£»¤£¬¶ÔÓ¦2500¸ö2ms
 ÈıÏàºÏ³ÉÖğ²¨ÏŞÁ÷Âö³å¸öÊı³¬¹ı150¸ö±£»¤£¬10sÄÚÎŞÂö³å£¬Ö®Ç°Ó°ÏìÇå³ı
 ************************************************************/
+// °´¸÷Ïà³¬ÏŞ³ÖĞøÇé¿öÅĞ¶ÏÖğÖÜÆÚÏŞÁ÷±£»¤¡£
 void CBCLimitCurProtect(void)
 {
+	// m_CurU  ¼ÆËãÖĞ¼äÖµ£¬°´ (int)(((long)gIUVWQ12.U * (long)m_Coff)>>10) ÇóµÃ¡£
+	// m_CurV  ¼ÆËãÖĞ¼äÖµ£¬°´ (int)(((long)gIUVWQ12.V * (long)m_Coff)>>10) ÇóµÃ¡£
+	// m_CurW  ¼ÆËãÖĞ¼äÖµ£¬°´ (int)(((long)gIUVWQ12.W * (long)m_Coff)>>10) ÇóµÃ¡£
+	// m_Coff  ¼ÆËãÖĞ¼äÖµ£¬°´ (((long)gMotorInfo.Current)<<10) / gInvInfo.InvCurrent ÇóµÃ¡£
 	int     m_CurU,m_CurV,m_CurW,m_Coff;
+	// m_Max  ÅĞ¶ÏÌõ¼şÎª m_Max > gCBCProtect.TotalW¡£
+	// m_Add  È¡×Ô 2¡£
+	// m_Sub  ±£»¤¼ÆËãµÄ²îÖµ¡£
 	int	    m_Max,m_Add,m_Sub;
+    // m_Limit  È¡×Ô 10¡£
     Uint    m_Limit;
     
 	if(gSubCommand.bit.CBCEnable == 1)
@@ -1011,6 +1073,7 @@ void CBCLimitCurProtect(void)
 /*************************************************************
 	¿ªÆôÖğ²¨ÏŞÁ÷¹¦ÄÜ
 *************************************************************/
+// ÆôÓÃÖğÖÜÆÚÏŞÁ÷Â·¾¶¡£
 void SetCBCEnable(void)
 {
 	gCBCProtect.EnableFlag = 1;
@@ -1039,6 +1102,7 @@ void SetCBCEnable(void)
 /*************************************************************
 	¹Ø±ÕÖğ²¨ÏŞÁ÷¹¦ÄÜ
 *************************************************************/
+// ¹Ø±ÕÖğÖÜÆÚÏŞÁ÷Â·¾¶¡£
 void SetCBCDisable(void)
 {
 	gCBCProtect.EnableFlag = 0;
@@ -1071,8 +1135,11 @@ void SetCBCDisable(void)
 
 ÔÚÔËĞĞ×´Ì¬£¬µçÁ÷Ğ¡ÓÚµç»ú¶î¶¨µçÁ÷5%£¬²¢³ÖĞø100msÈÏÎªÊÇµôÔØ
 *************************************************************/
+// ¼ì²â¸ºÔØ¶ªÊ§Ìõ¼ş¡£
 void LoadLoseDetect(void)
 {
+	// m_Limit  Ğ´ÈëÖµÀ´×Ô (long)m_Limit * 1447L >> 10¡£
+	// m_LimitFreq  ¼ÆËãÖĞ¼äÖµ£¬°´ ((Ulong)gMotorInfo.FreqPer * 1638) >> 15 ÇóµÃ¡£
 	Uint m_Limit,m_LimitFreq;
 
 	//µôÔØÅĞ¶Ï·§ÖµÎªµç»ú¶î¶¨µçÁ÷µÄ5%¡£
@@ -1111,6 +1178,7 @@ void LoadLoseDetect(void)
 	
 ³ÖĞøµÄ½øÈëÇ·Ñ¹×´Ì¬£¬ÈÏÎªÊÇ»º³åµç×è¹ÊÕÏ
 *************************************************************/
+// ¼ì²é»º³åµç×è±£»¤Ìõ¼ş¡£
 void BufferResProtect(void)
 {
 	if(gBuffResCnt >= 150000)			//»º³åµç×è±£»¤´¦Àí
@@ -1129,6 +1197,7 @@ void BufferResProtect(void)
 2¡¢Í£»ú×´Ì¬¡¢ÖÆ¶¯µ¥ÔªÃ»ÓĞ´ò¿ªÒ²¼ì²â
 
 *************************************************************/
+// ÅĞ¶ÏÖÆ¶¯µç×è¶ÌÂ·Ìõ¼ş¡£
 void  BrakeResShortProtect(void)
 {
     if((19 > gInvInfo.InvTypeApply)&&(12 < gInvInfo.InvTypeApply))

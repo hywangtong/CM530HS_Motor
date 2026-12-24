@@ -9,21 +9,30 @@
 #include "MotorPwmInclude.h"
 
 // // 全局变量定义 
+// gOutVolt  输出电压指令、相位和分离模式电压。
 OUT_VOLT_STRUCT			gOutVolt;
+// gPWM  三相比较值和本次应用的载波周期。
 PWM_OUT_STRUCT			gPWM;
 Uint 					gRatio;			//调制系数
 
 Uint 	EPWMFlagU;						//用于解决EPWM模块BUG的变量
+// EPWMFlagV  SendPWM 中判断条件为 EPWMFlagV != 0。
 Uint	EPWMFlagV;
+// EPWMFlagW  SendPWM 中判断条件为 EPWMFlagW != 0。
 Uint	EPWMFlagW;
 
 Uint 	iTrig1_Cpwm[12] = {0,0,1,1,1,1,2,2,2,2,0,0};	// U,V,W 哪一相脉宽最宽
+// iTrig1_Dpwm  DPWM 第一触发位置。
 Uint 	iTrig1_Dpwm[12] = {0,2,2,1,1,0,0,2,2,1,1,0};
 Uint 	iTrig2_Pwm[12]  = {1,1,0,0,2,2,1,1,0,0,2,2};	// U,V,W 处于中间宽度的相
 Uint 	iTrig3_Cpwm[12] = {2,2,2,2,0,0,0,0,1,1,1,1}; 	// U,V,W 哪一相脉宽最窄
+// iTrig3_Dpwm  DPWM 第三触发位置。
 Uint 	iTrig3_Dpwm[12] = {2,0,1,2,0,1,2,0,1,2,0,1};
 u16     ZeroLengthPhase_Dpwm[12] = {0,2,2,1,1,0,0,2,2,1,1,0}; //U,V,W 哪一相为全脉宽
+// MaxRatioNum  OutPutPWMVF 中判断条件为 MaxRatioNum < 10。
+// m_FlagSixStep  OutPutPWMVF 访问的数据。
 u16     MaxRatioNum,m_FlagSixStep;
+// RatioGain  调制比增益。
 s16     RatioGain[51] = {
                            /* 4104,4114,*/4125,4137,4145,4154,4162,4172,4181,
                             4192,4204,4219/*,4235*/,4251,4267,4283,4301,4324,
@@ -40,6 +49,7 @@ s16     RatioGain[51] = {
 调用条件:无
 函数功能:初始PWM模块
 ************************************************************/
+// 设置三相 PWM 时基、比较及保护动作。
 void InitSetPWM(void)
 {
     gCBCProtect.EnableFlag = 1;				//默认启动,防止参数辨识再次开启逐波限流使关闭无效zbz1812
@@ -273,10 +283,18 @@ void SquarePWMAngleCal(void)
 /*************************************************************
 	VC运行时候，发送PWM波(直接按照余弦方式调制得到)
 *************************************************************/
+// 将矢量控制指令转换为三相比较值。
 void OutPutPWMVC(void)
 {
+	// SinU  计算中间值，按 qsin(16384 - phase) + Comp3 求得。
+	// SinV  计算中间值，按 qsin(16384 - phase) + Comp3 求得。
+	// SinW  计算中间值，按 qsin(16384 - phase) + Comp3 求得。
+	// Comp3  计算中间值，按 qsin(phase3)>>2 求得。
 	int   	SinU,SinV,SinW,Comp3;
+	// phase  取自 gPhase.OutPhase。
+	// phase3  计算中间值，按 16384 - phase 求得。
 	int   	phase,phase3;
+	// m_Ratio  计算中间值，按 ((long)gRatio * 4710)>>12 求得。
 	int     m_Ratio;
     
 	phase = gPhase.OutPhase;
@@ -317,18 +335,37 @@ void OutPutPWMVC(void)
       2. 如果为异步调制，并且载波大于1.5kHz，固定为DPWM；
       3. 自动切换存在12.5~15Hz的滞环；
 ************************************************************/
+// 根据 V/F 电压和角度生成比较值。
 void OutPutPWMVF(void)
 {
+	// m_iSec30  ZeroLengthPhase_Dpwm 的下标。
 	u16     m_iSec30;
+	// m_iSec60  计算中间值，按 m_iSec30 >> 1 求得。
 	u16 	m_iSec60;		
+	// m_iSec120  计算中间值，按 m_iSec60 >> 1 求得。
 	u16 	m_iSec120;
+	// m_iRamainPhase  计算中间值，按 phase - ((u32)m_iSec120<<16)/3 求得。
 	u16 	m_iRamainPhase;
+	// GainStepNum  RatioGain 的下标。
+	// m_Ratio  取自 RatioGain[GainStepNum]。
 	s16     GainStepNum,m_Ratio;
 
+	// SinAlfa  计算中间值，按 qsin(m_iRamainPhase) 求得。
+	// SinAlfa120  计算中间值，按 qsin(21845 - m_iRamainPhase) 求得。
 	u16 	SinAlfa,SinAlfa120;
+	// m_iTaLength  用于更新 gPWM.U。
+	// m_iTbLength  用于更新 gPWM.V。
+	// m_iTcLength  用于更新 gPWM.W。
+	// m_iZeroLength  用于更新 m_iTcLength。
 	u16		m_iTaLength,m_iTbLength,m_iTcLength,m_iZeroLength;
 //	u16 	m_UVWSel1,m_UVWSel2;
+	// phase  计算中间值，按 gPhase.OutPhase+ 32768 求得。
 	u16		phase;
+    // m_iTALength  用于更新 m_iTaLength。
+    // m_iTBLength  用于更新 m_iTbLength。
+    // m_iTmaxLength  计算中间值，按 Max(m_iTALength,m_iTBLength) 求得。
+    // m_iTminLength  计算中间值，按 Min(m_iTALength,m_iTBLength) 求得。
+    // m_iTmidLength  用于更新 m_iTbLength。
    	u32     m_iTALength,m_iTBLength,m_iTmaxLength,m_iTminLength,m_iTmidLength;
 	 
 
@@ -552,6 +589,7 @@ void OutPutPWMVF(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 根据控制方式选择电压调制路径。
 void OutPutVolt(void)
 {
     if(DEADBAND_COMP_280 == gExtendCmd.bit.DeadCompMode)  
@@ -570,6 +608,7 @@ void OutPutVolt(void)
 /*************************************************************
 	死区补偿和最大脉宽、最小脉宽限制。
 *************************************************************/
+// 补偿死区并约束比较值范围。
 void DeadBandComp(void)
 {
 	//long m_Max,m_Min,m_Deta;
@@ -680,10 +719,14 @@ void DeadBandComp(void)
 /*************************************************************
 	设置EPWM模块的寄存器，实际发送PWM波形，包括对EPWM模块BUG的规避
 *************************************************************/
+// 处理端点切换后写入各相周期及比较寄存器。
 void SendPWM()
 {
+    // DirectActFlagU  判断条件为 DirectActFlagU != 0。
     static Uint DirectActFlagU = 0;
+    // DirectActFlagV  判断条件为 DirectActFlagV != 0。
     static Uint DirectActFlagV = 0;
+    // DirectActFlagW  判断条件为 DirectActFlagW != 0。
     static Uint DirectActFlagW = 0;
 //#ifdef TMS320F2808                  // ePWM模块bug规避, 28035无需规避
 	//...恢复寄存器柚?

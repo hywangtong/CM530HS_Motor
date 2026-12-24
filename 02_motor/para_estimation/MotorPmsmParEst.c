@@ -36,6 +36,7 @@ void SetIPMRefPos(Uint Pos);
 /************************************************************
 	初始位置角检测结束后开始辨识编码器零点位置角的初始化程序
 ************************************************************/
+// 初始化脉冲定位的状态和采样条件。
 void InitSetPosTune(void)
 {
 	ResetParForVC();
@@ -62,6 +63,7 @@ void InitSetPosTune(void)
 辨识方法: 脉冲电压法, dq轴电感能顺便得到；
 辨识时，由自己发波，处理程序状态字
 *************************************************************/
+// 协调初始磁极位置辨识。
 void SynTuneInitPos(void)
 {	
 	switch(gGetParVarable.IdSubStep)
@@ -148,9 +150,12 @@ void SynTuneInitPos(void)
 	3）死区和死区补偿为0 (两次检测求取平均值)
 	4) 设置gIPMInitPos.Step为1开始启动静止位置调谐, 完成后将其置0
 ************************************************************/
+// 逐扇区施加定位脉冲并收集响应。
 void SynInitPosDetect(void)
 {
+	// m_Cur  用于更新 gIPMInitPos.CurBase。
 	int  m_Cur;
+    // m_Index  Cur 的下标。
     int  m_Index;
 	static s_time=1000;
 	
@@ -165,6 +170,7 @@ void SynInitPosDetect(void)
             gIPMInitPos.CurLimit = (u16)(((u32)gIPMInitPos.CurLimitAdj << 12)/100UL);        // 4096*80% (Q12)
         	if(gInvInfo.InvCurrent < gMotorInfo.Current)
         	{
+                // temp  计算中间值，按 (Ulong)gIPMInitPos.CurLimit * gInvInfo.InvCurrent 求得。
         	    Ulong temp; 
                 temp = (Ulong)gIPMInitPos.CurLimit * gInvInfo.InvCurrent;                
         		gIPMInitPos.CurLimit = temp / gMotorInfo.Current;
@@ -397,6 +403,8 @@ void SynInitPosDetect(void)
 /*************************************************************
 	把转子磁极位置强制设置为Pos的函数
 *************************************************************/
+// 设置同步机当前转子位置。
+// @param Pos 转子位置。
 void SetIPMPos(Uint Pos)
 {	
     DINT;
@@ -407,6 +415,8 @@ void SetIPMPos(Uint Pos)
 /*************************************************************
 	重置gPGData.RefPos
 *************************************************************/
+// 建立同步机参考位置。
+// @param Pos 转子位置。
 void SetIPMRefPos(Uint Pos)
 {	
     gPGData.RefPos = ((u32)Pos<<8);
@@ -419,10 +429,18 @@ void SetIPMRefPos(Uint Pos)
 	IU+、IU-、IV+、IV-、IW+、IW-、IU+、IU-IV+、IV-、IW+、IW-
 	 0    1    2    3    4    5    6    7    8    9   10   11
 ************************************************************/
+// 按脉冲响应计算线间电感。
 void SynCalLabAndLbc(void)
 {
+	// m_Index  LPhase 的下标。
+	// m_Sel  Cur 的下标。
 	Uint  m_Index,m_Sel;
+	// m_DetaI  计算中间值，按 (m_Cur1>>1) + (m_Cur2>>1) 求得。
+	// m_Cur1  第一组电流样本。
+	// m_Cur2  第二组电流样本。
+	// m_UDC  测试期间的母线电压。
 	Uint  m_DetaI,m_Cur1,m_Cur2,m_UDC;
+	// m_LTemp  计算中间值，按 (Ulong)gIPMInitPos.PWMTs * 2L*100L/DSP_CLOCK 求得。
 	Ulong m_LTemp;
 
 	//检测LAB、LBC、LCA
@@ -450,9 +468,14 @@ void SynCalLabAndLbc(void)
 	IU+、IU-、IV+、IV-、IW+、IW-、IU+、IU-IV+、IV-、IW+、IW-
 	 0    1    2    3    4    5    6    7    8    9   10   11	
 ************************************************************/
+// 根据检测结果解算初始位置。
 void SynInitPosDetCal(void)
 {
+	// m_X  参与 atan 的参数计算。
+	// m_Y  计算中间值，按 ((long)(gIPMInitPos.Cur[2] - gIPMInitPos.Cur[4]) * 28378L)>>15 求得。
 	static int  m_X,m_Y;
+	// m_Index  Cur 的下标。
+	// m_InitPos  用于更新 gIPMPos.InitPos。
 	Uint  m_Index,m_InitPos;
 
 	for(m_Index = 0;m_Index<12;)
@@ -489,6 +512,7 @@ void SynInitPosDetCal(void)
 /************************************************************
 	设置载波周期寄存器函数
 ************************************************************/
+// 设置脉冲检测的时间参数。
 void SynInitPosDetSetTs(void)
 {
 	EALLOW;
@@ -503,8 +527,11 @@ void SynInitPosDetSetTs(void)
 /************************************************************
 	初始位置检测阶段，设置PWM的动作寄存器函数，PWM低电平有效
 ************************************************************/
+// 按扇区选择各相 PWM 组合。
+// @param Section 发波扇区或特殊开关组合编号。
 void SynInitPosDetSetPwm(Uint Section)
 {
+	// m_Section  取自 Section。
 	Uint m_Section;
     
 	m_Section = Section;
@@ -611,16 +638,28 @@ void SynInitPosDetSetPwm(Uint Section)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 在空载条件下辨识编码器零位。
 void SynTunePGZero_No_Load(void)
 {
+	// m_Dir1  计算中间值，按 JudgeABDir() 求得。
+	// m_Dir2  计算中间值，按 JudgeUVWDir() 求得。
 	s16	 m_Dir1,m_Dir2;
+    // m_DetaPos  用于更新 gIPMZero.FirstPos。
+    // m_Data  计算中间值，按 (s16)(gIPMPos.RotorPos - gIPMPos.RotorPosBak) 求得。
     s16  m_DetaPos,m_Data;
+	// m_ZeroPos  用于更新 gPmParEst.CoderPos_deg。
 	u16  m_ZeroPos;
+	// m_s32  计算中间值，按 m_PosDeta - (s32)gMotorExtInfo.Poles * 61152L 求得。
 	s32  m_s32;
+    // m_ZNum  编码器索引事件计数。
     static u16 m_ZNum = 0;
+    // m_WaiteCnt  判断条件为 m_WaiteCnt > 6000。
     static u16 m_WaiteCnt = 0;
+	// m_WaiteCnt1  判断条件为 m_WaiteCnt1 < 5。
 	static u16 m_WaiteCnt1 = 0;
+	// m_TotalPosErr  位置误差累计值。
 	static s32 m_TotalPosErr = 0;
+	// m_PosDeta  两次位置差。
 	static s32 m_PosDeta = 0;
     
     gCtrMotorType = RUN_SYNC_TUNE;
@@ -641,6 +680,7 @@ void SynTunePGZero_No_Load(void)
             gIPMZero.CurLimit = 3000UL * (Ulong)gMotorInfo.CurrentGet / gMotorInfo.Current;  //额定电流70%左右
             if(gInvInfo.InvCurrent < gMotorInfo.Current)
             {
+                // temp  计算中间值，按 (Ulong)gIPMZero.CurLimit * gInvInfo.InvCurrent 求得。
             	Ulong temp; 
                 temp = (Ulong)gIPMZero.CurLimit * gInvInfo.InvCurrent;                
             	gIPMZero.CurLimit = temp / gMotorInfo.Current;
@@ -836,20 +876,34 @@ void SynTunePGZero_No_Load(void)
 * 编码器方向需要用户设置，如不能成功，需要反向试探；
 * uvw编码器时，uvw信号的方向不用设置，可以直接辨识得出；
 ************************************************************/
+// 在带载条件下辨识编码器零位。
 void SynTunePGZero_Load(void)
 {
+	// m_Dir2  计算中间值，按 JudgeUVWDir() 求得。
 	s16	 m_Dir2;
+	// m_ZeroPos  用于更新 gPmParEst.CoderPos_deg。
 	u16  m_ZeroPos;
+	// m_temp  计算中间值，按 (Ulong)m_CurLimit * gInvInfo.InvCurrent 求得。
 	u32  m_temp; 
+    // m_ZNum  编码器索引事件计数。
     static u16 m_ZNum = 0;
+    // m_WaiteCnt  判断条件为 m_WaiteCnt > 250。
     static u16 m_WaiteCnt = 0;
+	// m_WaiteCnt1  判断条件为 m_WaiteCnt1 > 5000。
 	static u16 m_WaiteCnt1 = 0;
+    // m_ZFlag  判断条件为 m_ZFlag == 1。
     static u16 m_ZFlag = 0;
+    // m_DirFlag  判断条件为 m_DirFlag == 1。
     static u16 m_DirFlag = 0;
+	// m_TuneNum  判断条件为 m_TuneNum == 1。
 	static u16 m_TuneNum = 0;
+	// m_Cnt  判断条件为 m_Cnt < 5。
 	static u16 m_Cnt = 0;
+    // m_CurLimit  参与 Min 的参数计算。
     static u16 m_CurLimit = 0;
+	// m_RTPosAdd  旋变位置累计值。
 	static u32 m_RTPosAdd = 0;
+	// m_It  判断条件为 m_It >= m_CurLimit。
 	static u16 m_It = 0;
 
     /*执行同步机闭环矢量速度环*/
@@ -1058,10 +1112,16 @@ void SynTunePGZero_Load(void)
     目标频率:   40% 电机额定转速；
     加减速时间: 机型22以下: 30sec；机型22以上: 50sec；
 *************************************************************/
+// 由测试电压电流估算反电势。
 void SynTuneBemf()
 {
+    // temp1  计算中间值，按 (Ulong)gEstBemf.IdSet * gInvInfo.InvCurrent 求得。
+    // temp2  计算中间值，按 (Ulong)gEstBemf.TotalVq1 * gEstBemf.TotalId2 求得。
+    // temp3  计算中间值，按 (gEstBemf.TotalId2 - gEstBemf.TotalId1) * gEstBemf.TuneFreq 求得。
     Ulong temp1, temp2, temp3;
+    // fluxRotor  计算中间值，按 (((Ullong)temp2 - (Ullong)temp1) <<15) /temp3 求得。
     Ulong fluxRotor;
+	// m_Waite  判断条件为 m_Waite > 10。
 	static u16 m_Waite = 0;
 
     gCtrMotorType = RUN_SYNC_TUNE;       //
@@ -1241,9 +1301,16 @@ void SynTuneBemf()
 /****************************************************************
 函数功能：定子电阻辨识
 *****************************************************************/
+// 施加辨识激励并计算定子电阻。
 void RsIdentify(void)
 {
+	// m_UData1  计算中间值，按 (1024UL * (Ulong)gMotorInfo.CurrentGet)/gMotorInfo.Current  求得。
+	// m_UData2  用于更新 gUVCoff.IdRsBak。
+	// m_UData3  计算中间值，按 gDeadBand.DeadBand / 2 求得。
+	// m_MaxCur  计算中间值，按 ((Ulong)gInvInfo.InvCurrent * 3277)>>12 求得。
 	Uint  m_UData1,m_UData2,m_UData3,m_MaxCur;
+	// m_ULong1  计算中间值，按 ((Ulong)m_UData1 * (Ulong)(gUVCoff.ComperL - m_UData3)) 求得。
+	// m_ULong2  计算中间值，按 ((Ulong)m_UData2 * (Ulong)gMotorInfo.Current)>>10 求得。
 	Ulong m_ULong1,m_ULong2;
  
     // 电阻辨识改用 R1 回调，与脉冲定位使用的采样入口不同。
@@ -1457,6 +1524,7 @@ void RsIdentify(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 在 ADC 中断中处理电阻辨识样本。
 void ADCEndIsrTuneR1(void)
 {
 	if(EPwm1Regs.TBSTS.bit.CTRDIR == 1)  // 上升沿
@@ -1482,6 +1550,7 @@ void ADCEndIsrTuneR1(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 在 ADC 中断中记录定位脉冲响应。
 void ADCEndIsrTune_POLSE_POS(void)
 {  
 #if 0

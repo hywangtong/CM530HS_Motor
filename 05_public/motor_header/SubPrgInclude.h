@@ -56,6 +56,7 @@ typedef struct PID_STRUCT_LONG_DEF {
 	Uint  	KI;				//KI增益
 	Uint  	KD;				//KD增益
 
+    // sVoltGain  电压增益系数。
     int     sVoltGain;
 }PID_STRUCT_LONG;//PID计算用的数据结构(无量纲数据结构)
 
@@ -85,6 +86,7 @@ typedef struct CUR_LINE_STRUCT_DEF{
 }CUR_LINE_STRUCT_DEF;//曲线拟合相关的数据结构
 
 typedef struct FILTER_1ST_ORDER_DEF{    
+    // x0  Filter_1st 访问的成员。
     int x0;
 
     int taoVsTs ;       // (tao / Ts)  //越大滤波越强
@@ -93,6 +95,7 @@ typedef struct FILTER_1ST_ORDER_DEF{
 /************************************************************
 	基本函数定义和引用
 ************************************************************/
+// 反转低 16 位的位序。
 extern Uint swap(Uint);				//
 //extern int 	abs(int);				//
 extern int 	absl(long int);			//r 这个函数存在问题
@@ -102,8 +105,11 @@ extern int  atan(int x, int y);		//四象限反正切函数
 extern Uint qsqrt(Ulong);			//开方函数
 
 extern Uint GetInvCurrent(Uint);	//根据机型查询变频器额定电流函数
+// 按定点增益更新比例项和积分状态。
 extern void PID(PID_STRUCT * pid);
+// 根据偏差历史抑制突变样本。
 extern void BurrFilter(BURR_FILTER_STRUCT * );
+// 按 Q15 系数更新一阶滤波并避免停在零步长。
 extern int Filter(int , int , int );
 
 #ifdef __cplusplus

@@ -94,20 +94,29 @@ infor = :
 /***********************结构体定义***************************/
 struct FAULT_INFOR_MODE_STRUCT_DEF{
     Uint    Fault1:4;                       //故障信息只能设定为0－15之间的数
+    // Fault2  SoftWareErrorDeal、HardWareOverUDCDeal、SynTunePGZero_Load 访问的成员。
     Uint    Fault2:4;
+    // Fault3  GetUvwPhase、SynInitPosDetect、SynTunePGZero_No_Load 访问的成员。
     Uint    Fault3:4;
+    // Fault4  OutputPhaseLoseDetect、RunCaseShortGnd、SynInitPosDetect 访问的成员。
     Uint    Fault4:4;
 }; //定义各种故障的停机处理方式
 typedef union FAULT_INFOR_MODE_UNION_DEF{
+    // all  整体访问联合体的存储区，可与具名字段对照。
     Uint    all;
+    // bit  按位访问同一存储区内的各个标志。
     struct  FAULT_INFOR_MODE_STRUCT_DEF bit;
 }FAULT_STOP_MODE_UNION;
 struct INV_ERROR_CODE_STRUCT{
+    // ErrorCode1  第一组电机故障位。
     Uint    ErrorCode1;
+    // ErrorCode2  第二组电机故障位。
     Uint    ErrorCode2;
 };
 union FAULT_CODE_UNION_DEF{
+    // all  整体访问联合体的存储区，可与具名字段对照。
     Uint32  all;
+    // ErrorCodeStruct  故障位图的分字访问视图。
     struct INV_ERROR_CODE_STRUCT  ErrorCodeStruct;
 };
 struct FAULT_CODE_INFOR_STRUCT_DEF{
@@ -117,32 +126,50 @@ struct FAULT_CODE_INFOR_STRUCT_DEF{
 	Uint32                      LastErrorCode;   //上次故障代码，用于输出电压相位切换    
 };
 typedef struct OVER_LOAD_PROTECT_DEF{
+   // Cnt  CalCarrierWaveFreq、ParSend2Ms、OutputPhaseLoseDetect 访问的成员。
    int		Cnt;
+   // FilterRealFreq  OverLoadProtect 访问的成员。
    long		FilterRealFreq;
+   // FilterInvCur  OverLoadProtect 访问的成员。
    int		FilterInvCur;
+   // FilterMotorCur  OverLoadProtect 访问的成员。
    int		FilterMotorCur;
+   // InvShow  OverLoadProtect 中写入值来自 gLineCur.CurPer。
    u16      InvShow;
+   // InvTotal  变频器过载累计量。
    BIT32_GROUP		InvTotal;
+   // MotorTotal  电机过载累计量。
    BIT32_GROUP		MotorTotal;
 }OVER_LOAD_PROTECT; 	//过载保护数据结构
 typedef struct PHASE_LOSE_STRUCT_DEF{
+   // Time  ResetSpeedGetReg、GetFeedSpeedQEP、CalCarrierWaveFreq 访问的成员。
    Ulong	Time;
+   // TotalU  CBCLimitCurProtect 中判断条件为 TotalU > gCBCProtect.TotalV。
    Ulong	TotalU;
+   // TotalV  OutputPhaseLoseDetect、OutputLoseAdd、OutputLoseReset 访问的成员。
    Ulong	TotalV;
+   // TotalW  OutputPhaseLoseDetect、OutputLoseAdd、OutputLoseReset 访问的成员。
    Ulong	TotalW;
+   // Cnt  CalCarrierWaveFreq、ParSend2Ms、OutputPhaseLoseDetect 访问的成员。
    Uint		Cnt;
+   // errMaxCur  OutputPhaseLoseDetect 中写入值来自 m_Max。
    Uint     errMaxCur;
+   // errMinCur  OutputPhaseLoseDetect 中写入值来自 m_Min。
    Uint     errMinCur;
 }PHASE_LOSE_STRUCT; 	//输出缺相判断程序
 typedef struct INPUT_LOSE_STRUCT_DEF{
+   // Cnt  CalCarrierWaveFreq、ParSend2Ms、OutputPhaseLoseDetect 访问的成员。
    Uint		Cnt;
    Uint		UpCnt;          // PL高电平计数器
+   // ErrCnt  TemperatureCheck 中判断条件为 ErrCnt >= 5。
    Uint		ErrCnt;
    Uint		CntRes;         // 充当时间计数器
+   // UpCntRes  InputPhaseLoseDetect 中判断条件为 UpCntRes != 0。
    Uint		UpCntRes;
    Uint     ForeInvType;    //开始缺相保护的初始机型
 }INPUT_LOSE_STRUCT; 	//输入缺相判断程序
 typedef struct LOAD_LOSE_STRUCT_DEF {
+	// ErrCnt  TemperatureCheck 中判断条件为 ErrCnt >= 5。
 	Uint 	ErrCnt;
     Uint    ChkLevel;       // 掉载检测水平
     Uint    ChkTime;        // 掉载检出时间
@@ -152,24 +179,37 @@ typedef struct FAN_CTRL_STRUCT_DEF{
    Uint		RunCnt;		//判断运行时间至少10秒
 }FAN_CTRL_STRUCT; 	//风扇控制程序使用结构变量
 struct CBC_FLAG_STRUCT{
+    // CBC_U  CBCLimitCurProtect 中判断条件为 CBC_U == 1。
     Uint16  CBC_U:1;
+    // CBC_V  CBCLimitCurProtect 中判断条件为 CBC_V == 1。
     Uint16  CBC_V:1;
+    // CBC_W  CBCLimitCurProtect 中判断条件为 CBC_W == 1。
     Uint16  CBC_W:1;
+    // RESV  保留位置，维持字段偏移。
     Uint16  RESV:13;
 };
 typedef union CBC_FLAG_UNION_DEF {
+   // all  整体访问联合体的存储区，可与具名字段对照。
    Uint16                  all;
+   // bit  按位访问同一存储区内的各个标志。
    struct CBC_FLAG_STRUCT  bit;
 }CBC_FLAG_UNION;
 typedef struct CBC_PROTECT_STRUCT_DEF{
    CBC_FLAG_UNION	Flag;	//BIT0/1/2为1分别表示UVW三相处于逐波限流状态
+   // TotalU  CBCLimitCurProtect 中判断条件为 TotalU > gCBCProtect.TotalV。
    int		TotalU;
+   // TotalV  OutputPhaseLoseDetect、OutputLoseAdd、OutputLoseReset 访问的成员。
    int		TotalV;
+   // TotalW  OutputPhaseLoseDetect、OutputLoseAdd、OutputLoseReset 访问的成员。
    int     	TotalW;
+   // Total  RunCaseDcBrake 中写入值来自 ((long)gOutVolt.Volt<<16)。
    int     	Total;
+   // EnableFlag  CBCLimitCurProtect 中判断条件为 EnableFlag == 0。
    int		EnableFlag;
    int		CntU;		//电流大于1.6倍峰值电流后的累加
+   // CntV  V、W 分相检测中对应相的计数。
    int		CntV;
+   // CntW  V、W 分相检测中对应相的计数。
    int     	CntW;
 // 采用脉冲方式的逐波限流变量定义
    int      CbcFlag;      // 逐波限流脉冲标志
@@ -183,17 +223,26 @@ typedef struct CBC_PROTECT_STRUCT_DEF{
 
 /************************************************************/
 /*******************供外部引用变量声明***********************/
+// gOverLoad  电机及变频器的过载累计状态。
 extern OVER_LOAD_PROTECT		gOverLoad;
+// gPhaseLose  输出缺相检测的各相统计。
 extern PHASE_LOSE_STRUCT		gPhaseLose;
+// gInLose  输入缺相判据的采样和计时。
 extern INPUT_LOSE_STRUCT		gInLose;
+// gLoadLose  掉载检测状态和持续时间。
 extern LOAD_LOSE_STRUCT		    gLoadLose;
+// gFanCtrl  风扇启停请求与延时。
 extern FAN_CTRL_STRUCT			gFanCtrl;
 extern Ulong					gBuffResCnt;	//缓冲电阻保护变量
+// gCBCProtect  逐周期限流事件标志及分相统计。
 extern CBC_PROTECT_STRUCT		gCBCProtect;
 /************************************************************/
 /*******************供外部引用函数声明***********************/
+// 执行各项保护检查与辅助设备控制。
 void InvDeviceControl(void);
+// 累积输出缺相检测数据。
 void OutputLoseAdd(void);
+// gError  电机保护位图与故障现场。
 extern struct FAULT_CODE_INFOR_STRUCT_DEF  gError;
 #ifdef __cplusplus
 }

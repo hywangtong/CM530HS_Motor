@@ -11,12 +11,15 @@
 #include "MotorEncoder.h"
 
 // // 全局变量定义
+// gUVCoff  U、V 相电流通道的增益比例。
 UV_BIAS_COFF_STRUCT		 gUVCoff;
 MOTOR_EXTERN_STRUCT		 gMotorExtReg;	            //电机扩展信息（电机参数辨识得到的数据）
+// gGetParVarable  辨识类型、当前步骤及进度状态字。
 MOTOR_PARA_EST           gGetParVarable;
 
 
 // // 同步机空载辨识顺序
+// pmTuneProgNoLoad  PrepareParForTune 访问的数据。
 PAR_EST_MAIN_STEP const pmTuneProgNoLoad[IDENTIFY_PROGRESS_LENGTH] = 
 {
     IDENTIFY_RS,
@@ -27,6 +30,7 @@ PAR_EST_MAIN_STEP const pmTuneProgNoLoad[IDENTIFY_PROGRESS_LENGTH] =
 };
 
 // // 同步机带载辨识顺序
+// pmTuneProgLoad  PrepareParForTune 访问的数据。
 PAR_EST_MAIN_STEP const pmTuneProgLoad[IDENTIFY_PROGRESS_LENGTH] = 
 {
     IDENTIFY_RS,
@@ -37,6 +41,7 @@ PAR_EST_MAIN_STEP const pmTuneProgLoad[IDENTIFY_PROGRESS_LENGTH] =
 };
 
 // // 同步机开环矢量空载辨识顺序
+// pmSVC_TuneProgNoLoad  PrepareParForTune 访问的数据。
 PAR_EST_MAIN_STEP const pmSVC_TuneProgNoLoad[IDENTIFY_PROGRESS_LENGTH] = 
 {
     IDENTIFY_RS,
@@ -46,6 +51,7 @@ PAR_EST_MAIN_STEP const pmSVC_TuneProgNoLoad[IDENTIFY_PROGRESS_LENGTH] =
     IDENTIFY_END
 };
 // // 同步机开环矢量带载辨识顺序
+// pmSVC_TuneProgLoad  PrepareParForTune 访问的数据。
 PAR_EST_MAIN_STEP const pmSVC_TuneProgLoad[IDENTIFY_PROGRESS_LENGTH] = 
 {
     IDENTIFY_RS,
@@ -56,6 +62,7 @@ PAR_EST_MAIN_STEP const pmSVC_TuneProgLoad[IDENTIFY_PROGRESS_LENGTH] =
 };
 
 
+// noTuneProgress  PrepareParForTune 访问的数据。
 PAR_EST_MAIN_STEP const noTuneProgress[IDENTIFY_PROGRESS_LENGTH] =      
 {
     IDENTIFY_END,
@@ -65,6 +72,7 @@ PAR_EST_MAIN_STEP const noTuneProgress[IDENTIFY_PROGRESS_LENGTH] =
     IDENTIFY_END
 };
 
+// debugTuneProcess  辨识过程调试记录。
 PAR_EST_MAIN_STEP const debugTuneProcess[IDENTIFY_PROGRESS_LENGTH] = 
 {
     PM_EST_BEMF,
@@ -81,6 +89,7 @@ void EndOfParIdentify(void);
     函数功能：参数辨识主循环结构控制
     
 *****************************************************************/
+// 按当前辨识步骤执行并回传结果。
 void RunCaseGetPar(void)
 {    
 // 故障或者功能停止调谐则停止
@@ -136,9 +145,12 @@ void RunCaseGetPar(void)
 	参数辨识需要的参数的初始化
 	
 ************************************************************/
+// 根据辨识类型配置步骤序列。
 void PrepareParForTune(void)
 {
+    // m_index  ParEstContent 的下标。
     int m_index;
+    // m_PIdentifyFlow  计算中间值，按 (PAR_EST_MAIN_STEP *)pmSVC_TuneProgLoad 求得。
     PAR_EST_MAIN_STEP *m_PIdentifyFlow;
     
     //所有参数辨识过程中返回的变量，都要预先赋值，否则会导致对应的功能码出错
@@ -221,6 +233,7 @@ void PrepareParForTune(void)
     函数功能: 结束参数辨识，恢复对外部模块的修改，准备运行
     延迟推出，避免退出参数辨识后反复进入
 ********************************************************************/
+// 结束辨识并恢复停止状态。
 void EndOfParIdentify(void)
 { 
     if(gGetParVarable.QtEstDelay == 0)

@@ -17,9 +17,13 @@ MT_STRUCT_Q24           gIMTSetApply;	//MT轴系下的电流指令值
 MT_STRUCT				gUMTSet;		//MT轴系下的设定电压
 AMPTHETA_STRUCT			gUAmpTheta;		//极坐标下设定电压
 
+// gImAcrQ24  励磁轴 Q24 电流调节器。
 PID32_STRUCT        gImAcrQ24;
+// gItAcrQ24  转矩轴 Q24 电流调节器。
 PID32_STRUCT        gItAcrQ24;
+// gIMAcr  励磁轴电流调节器状态。
 PID32_STRUCT        gIMAcr;
+// gITAcr  转矩轴电流调节器状态。
 PID32_STRUCT        gITAcr;
 
 ASR_STRUCT				gAsr;			//速度环
@@ -28,8 +32,11 @@ PID_STRUCT              gIMSetAcr;   //计算励磁电流给定值
 PID_STRUCT              gWspid;      //异步机闭环矢量速度环转差计算修正调节
 MODIFYWS_STRUCT         gModifyws;   //异步机闭环矢量转差修正调节
 MT_STRUCT               gPWMVAlphBeta;//根据输出PWM波计算alfa－beta轴电压
+// gUdcLimitIt  母线电压对转矩电流的限制状态。
 UDC_LIMIT_IT_STRUCT     gUdcLimitIt;
+// gPmFluxWeak  永磁电机弱磁调节量、积分历史和限幅参数。
 extern PMSM_FLUX_WEAK_STRUCT   gPmFluxWeak;
+// gTorLimit_SVC  无速度传感器控制的转矩限制。
 int gTorLimit_SVC = 0;
 
 // // 文件内部函数声明 
@@ -45,6 +52,7 @@ s16 CalUdcLimitIT(s16 Torque);
 /*************************************************************
 	矢量控制的数据复位，－－停机阶段执行
 *************************************************************/
+// 重建矢量控制器的初始状态。
 void ResetParForVC(void)
 {
 	ResetAsrPar();
@@ -55,6 +63,7 @@ void ResetParForVC(void)
 /*************************************************************
 	矢量控制的速度环参数复位
 *************************************************************/
+// 清除速度环历史和输出。
 void ResetAsrPar(void)
 {
 	gAsr.Asr.Total = 0;
@@ -70,6 +79,7 @@ void ResetAsrPar(void)
 /*************************************************************
 	矢量控制的电流环复位
 *************************************************************/
+// 复位电流调节器的轴向状态。
 void ResetCsrPar(void)
 {
 	gIMTSetApply.M = 0;
@@ -95,10 +105,16 @@ void ResetCsrPar(void)
 	矢量控制的转矩计算（要求转矩电流和励磁电流矢量和不超过变频器电流2倍）
 同步电机和异步电机共用转矩控制程序
 *************************************************************/
+// 准备正反向转矩边界。
 void CalTorqueLimitPar(void)
 {
+	// m_TorLimit  用于更新 gAsr.PosTorqueLimit。
+	// m_MaxLimit  计算中间值，按 qsqrt(m_Long) 求得。
+	// m_NegTorqueLimit  计算中间值，按 CalUdcLimitIT(gAsr.TorqueLimit) 求得。
 	int m_TorLimit,m_MaxLimit,m_NegTorqueLimit;
+	// m_InvIM  写入值来自 ((long)m_InvIM * 1000)>>12。
 	int m_InvIM;
+	// m_Long  计算中间值，按 (1700L * 1700L) - ((long)m_InvIM * (long)m_InvIM) 求得。
 	Ulong m_Long;
 
 	//m_InvIM = ((long)(gIMTSet.M>>12) * (long)gMotorInfo.Current)/gInvInfo.InvCurrForP; //使用用户设定机型对应的电流
@@ -143,12 +159,20 @@ void CalTorqueLimitPar(void)
  Ki = (Kp_func/Ki_func << 10) * (f_base/10 >>12) << 3 := Kp_func/Ki_func * 1600 |(f_base == 80.00Hz)
  Kp:Q7, Ki:Q10
 *************************************************************/
+// 根据运行参数更新速度调节增益。
 void PrepareAsrPar(void)
 {
+    // m_AbsFreq  计算中间值，按 abs(gMainCmd.FreqSyn) 求得。
+    // m_FreqUp  计算中间值，按 m_AbsFreq - gAsr.SwitchLow 求得。
     int	  m_AbsFreq, m_FreqUp;
+    // m_DetaKP  计算中间值，按 gAsr.KPHigh - gAsr.KPLow 求得。
+    // m_DetaKI  计算中间值，按 gAsr.KIHigh - gAsr.KILow 求得。
+    // m_DetaFreq  计算中间值，按 gAsr.SwitchHigh - gAsr.SwitchLow 求得。
     int   m_DetaKP, m_DetaKI, m_DetaFreq;
     //int   m_KpLimit;
+    // tempKp  计算中间值，按 ( (long)gAsr.Asr.KP * (long)gBasePar.FullFreq01 / 10L)>>12 求得。
     long  tempKp;
+    // tempKi  计算中间值，按 ( (long)gAsr.Asr.KI * (long)gBasePar.FullFreq01 / 10L)>>12 求得。
     long  tempKi;
 
     // 准备切换参数  
@@ -228,12 +252,22 @@ void PrepareAsrPar(void)
 /***************************************************************
                    为新速度环准备参数
 ****************************************************************/
+// 更新另一速度调节分支的系数。
 void PrepareAsrPar1(void)
 {
+	// m_Long  计算中间值，按 ((s32)gVCPar.ASRKpZero * (s32)gBasePar.FullFreq01 / 10)>>3 求得。
 	s32 m_Long;
+	// m_DetaKP  计算中间值，按 gAsr.KPHigh - gAsr.KPLow 求得。
+	// m_DetaKI  计算中间值，按 gAsr.KIHigh - gAsr.KILow 求得。
+	// m_DetaFreq  计算中间值，按 gVCPar.ASRSwitchHigh - gVCPar.ASRSwitchLow 求得。
 	s16 m_DetaKP,m_DetaKI,m_DetaFreq;
+	// m_AbsFreq  计算中间值，按 abs(gMainCmd.FreqFeedReal) 求得。
+	// m_FreqUp  计算中间值，按 m_AbsFreq - gVCPar.ASRSwitchLow 求得。
 	s16	m_AbsFreq,m_FreqUp;
+	// m_KP  用于更新 gAsr.Kp。
+	// m_KI  用于更新 gAsr.Ki。
 	s32 m_KP,m_KI;
+	// m_UData  计算中间值，按 abs(gMainCmd.FreqFeed) 求得。
 	u16 m_UData;
 
     m_Long = ((s32)gVCPar.ASRKpZero * (s32)gBasePar.FullFreq01 / 10)>>3;                /*0.5ms速度环周期情况下的KP*/
@@ -323,9 +357,16 @@ void PrepareAsrPar1(void)
 	矢量控制的过压抑制功能，通过母线电压限制输出转矩(发电转矩)的最大值
 	过压抑制生效时,通过PI调节产生一个(缩小)比例因子,实时调节发电转矩上限
 *************************************************************/
+// 按母线电压约束转矩电流。
+// @param Torque 转矩指令。
+// @return ((s16)(m_Out>>12))、(4096)。
 s16 CalUdcLimitIT(s16 Torque)
 {
+    // m_Deta  计算中间值，按 gOvUdc.Limit - (s16)gUDC.uDCFilter 求得。
     s16 m_Deta;    
+    // m_OutKP  计算中间值，按 ((s32)gUdcLimitIt.UdcPid.KP * m_Deta)<<4 求得。
+    // m_OutKi  计算中间值，按 ((s32)gUdcLimitIt.UdcPid.KI * m_Deta) 求得。
+    // m_Out  计算中间值，按 gUdcLimitIt.UdcPid.Total + m_OutKP 求得。
     s32 m_OutKP,m_OutKi,m_Out;
     if(gVFPar.ovGain != 0)//矢量的过压抑制功能, F9-03(30,0~100)
     {     
@@ -376,8 +417,11 @@ set: gMainCmd.FreqSet；
 fbk: gRotorSpeed.SpeedApply；
 
 *************************************************************/
+// 根据速度误差和方向限制生成转矩给定。
 void VcAsrControl(void)
 {
+	// m_Long  计算中间值，按 (s32)gMainCmd.FreqSetApply - (s32)gRotorSpeed.SpeedApply 求得。
+	// m_Deta  计算中间值，按 ((long)gRotorSpeed.FreWindow<<15)/gBasePar.FullFreq01 求得。
 	s32 m_Long,m_Deta;
        
 	// 按反馈转速的符号分配正负转矩限值，反转时上下限使用的幅值互换。
@@ -451,13 +495,24 @@ void VcAsrControl(void)
 /*************************************************************
 	新的速度环
 *************************************************************/
+// 在另一速度环路径中更新转矩电流。
 void VcAsrControl1(void)
 {
+    // m_Max  用于更新 m_Out。
+    // m_Min  用于更新 m_Out。
     s32 m_Max,m_Min;
+    // m_DetaFreq  计算中间值，按 ((s32)gMainCmd.FreqSet<<9) - gAsr.FreqSet 求得。
     s32 m_DetaFreq;
+    // m_KpOut  计算中间值，按 (gAsr.Kp * (s64)m_DetaFreq)>>5 求得。
+    // m_KiOut  计算中间值，按 ((s64)gAsr.DetaPos * (s64)gAsr.KiPos)>>3 求得。
+    // m_Out  用于更新 gAsr.Out。
     s64 m_KpOut,m_KiOut,m_Out;
+    // m_DetaPos  用于更新 gAsr.DetaPos。
     s32 m_DetaPos;
+	// m_SpeedLimit  计算中间值，按 (u16)((u32)gVCPar.ASRSwitchZero <<15 / (u32)gBasePar.FullFreq) 求得。
 	u16 m_SpeedLimit;
+	// m_Flag  计算中间值，按 0,m_SpeedDir = 0 求得。
+	// m_SpeedDir  判断条件为 m_SpeedDir == 0。
 	static u16 m_Flag = 0,m_SpeedDir = 0;
 
 	if(gRotorSpeed.SpeedApply >= 0)
@@ -568,11 +623,17 @@ void VcAsrControl1(void)
 /*************************************************************
 	FVC矢量控制的电流环, 包括同步机和异步机,约10us
 *************************************************************/
+// 对 M、T 轴电流偏差分别执行定点调节。
 void VCCsrControl(void)
 {
+	// m_Long  写入值来自 Max(m_Long,100)。
 	Ulong 		m_Long;
+	// m_UMT  通过 M 等成员访问的状态。
 	MT_STRUCT	m_UMT;
+	// m_UmLimit  用于更新 m_UMT.M。
+	// m_AbsUTSet  用于更新 m_UMT.T。
 	s16         m_UmLimit,m_AbsUTSet;    
+	// m_MaxVolt  用于更新 gOutVolt.VoltApply。
 	s16         m_MaxVolt;
 	//m_MaxVolt = 5079L * (long)gInvInfo.InvVolt / gMotorInfo.Votage; //矢量输出电压上限为变频器额定电压的1.24倍
 	//MT轴给定电流的渐变处理

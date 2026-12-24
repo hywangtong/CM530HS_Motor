@@ -31,17 +31,29 @@ typedef enum TUNE_FLOW_ENUM_DEF{
 }TUNE_FLOW_ENUM;				//用户设定的辨识方式，是不同辨识单元的组合
 
 typedef struct UV_AMP_COFF_STRUCT_DEF {
+	// TotalU  CBCLimitCurProtect 中判断条件为 TotalU > gCBCProtect.TotalV。
 	Ulong	TotalU;
+	// TotalV  OutputPhaseLoseDetect、OutputLoseAdd、OutputLoseReset 访问的成员。
 	Ulong	TotalV;
+	// TotalVoltL  RsIdentify 访问的成员。
 	Ulong	TotalVoltL;
+	// TotalIL  RsIdentify 访问的成员。
 	Ulong	TotalIL;
+	// TotalVolt  电压采样累计值。
 	Ulong	TotalVolt;
+	// TotalI  电流采样累计值。
 	Ulong	TotalI;
+	// Number  RsIdentify 中判断条件为 Number >= 512。
 	Uint	Number;
+	// Comper  RunCaseShortGnd 中写入值来自 SHORT_GND_PERIOD。
 	Uint	Comper;
+	// ComperL  RsIdentify 中写入值来自 gUVCoff.Comper。
 	Uint	ComperL;
+	// UDivVGet  ParGet2Ms 中写入值来自 gSendToMotor2MsDataBuff[53] 。
 	Uint 	UDivVGet;
+	// UDivV  U、V 两路电流的相对校准系数。
 	Uint 	UDivV;
+	// UDivVSave  PrepareParForTune 中写入值来自 gUVCoff.UDivVGet。
 	Uint 	UDivVSave;
     Uint    IdRsCnt;            //定子电阻辨识次数
     Uint    IdRsDelay;          //定子电阻重复辨识等待时间
@@ -74,52 +86,85 @@ typedef struct MOTOR_PARAMETER_IDENTIFY_STRUCT{
     PAR_EST_MAIN_STEP    ParEstContent[IDENTIFY_PROGRESS_LENGTH];       //实际参数辨识的主循环过程
     Uint16                              ParEstMstep;                    //参数辨识当前顺序号
     Uint16                              IdSubStep;                      //控制各个参数辨识的内部循环
+    // StatusWord  PrepareParForRun 中写入值来自 TUNE_INITIAL。
     TUNE_TO_FUNCTION_WORLD_ENUM         StatusWord;
     TUNE_FLOW_ENUM                      TuneType;                       // 功能传递的调谐类型选择
 
+    // QtEstDelay  EndOfParIdentify 中判断条件为 QtEstDelay == 0。
     int  QtEstDelay;       // quit par-est delay counter
 }MOTOR_PARA_EST;
 
 typedef struct IDENTIFY_RRLO_VARIABLE_STRUCT{
+// WaitCnt  辨识步骤等待计数。
 int     WaitCnt;
+// IsSampleValue  定子电流采样值。
 int     IsSampleValue[20];
+// CurrentMax  辨识电流上限。
 int     CurrentMax;
+// CurrentRatio  电流换算比例。
 int     CurrentRatio;
+// RrL07PulseOverSig  辨识脉冲结束标志。
 int     RrL07PulseOverSig;
+// RrL0CycleCnt  转子电阻和漏感辨识周期计数。
 int     RrL0CycleCnt;
+// SampleTimes  采样次数。
 int     SampleTimes;
+// PwmCompareValue  辨识激励使用的 PWM 比较值。
 Uint    PwmCompareValue;
+// UdcVoltage  母线电压。
 int     UdcVoltage;
+// RrAndRsMax  定转子电阻和的上限。
 long    RrAndRsMax;
+// RrAndRsMin  定转子电阻和的下限。
 long    RrAndRsMin;
+// LoMax  漏感上限。
 long    LoMax;
+// LoMin  漏感下限。
 long    LoMin;
+// RrAndRsAccValue  定转子电阻合成测量的累计值。
 long    RrAndRsAccValue;
+// LoAccValue  漏感测量的累计值。
 long    LoAccValue;
 } IDENTIFY_RRLO_VARIABLE;
 
 typedef struct IDENTIFY_LMIO_VARIABLE_STRUCT{
+// WaitCnt  辨识步骤等待计数。
 int     WaitCnt;
+// DestinationFreq  辨识目标频率。
 int     DestinationFreq;
+// DataSavedNum  已保存的采样点数。
 int     DataSavedNum;
+// VFOvShock  ParGet2Ms 中写入值来自 gSendToMotor2MsDataBuff[37] 。
 Uint    VFOvShock;
+// lIsValue  定子电流测量值。
 long    lIsValue;
+// LmAccValue  励磁电感测量的累计值。
 long    LmAccValue;
+// IoAccValue  空载电流测量的累计值。
 long    IoAccValue;
+// lImAccValue  励磁电流累计值。
 long    lImAccValue;
+// lIsAccValue  定子电流累计值。
 long    lIsAccValue;
 }IDENTIFY_LMIO_VARIABLE;
 
 
 // // 供外部引用变量声明 
+// gUVCoff  U、V 相电流通道的增益比例。
 extern UV_BIAS_COFF_STRUCT		 gUVCoff;
+// gGetParVarable  辨识类型、当前步骤及进度状态字。
 extern MOTOR_PARA_EST            gGetParVarable;
+// gMotorExtReg  辨识过程中暂存的电机扩展参数。
 extern MOTOR_EXTERN_STRUCT		 gMotorExtReg;
+// gRrLoIdentify  转子电阻与漏感辨识状态。
 extern IDENTIFY_RRLO_VARIABLE    gRrLoIdentify;
+// gLmIoIdentify  励磁电感与空载电流辨识状态。
 extern IDENTIFY_LMIO_VARIABLE    gLmIoIdentify;
 
 // // 供外部引用函数声明 
+// 按当前辨识步骤执行并回传结果。
 extern void RunCaseGetPar(void);
+// 根据辨识类型配置步骤序列。
 extern void PrepareParForTune(void);
 
 

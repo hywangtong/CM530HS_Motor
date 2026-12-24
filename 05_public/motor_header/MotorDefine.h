@@ -51,12 +51,16 @@ typedef unsigned long       u32;
 typedef unsigned int        u16;
 
 typedef struct BIT32_REG_DEF {
+   // LSW  低位字。
    Uint16  LSW;
+   // MSW  高位字。
    Uint16  MSW;
 }BIT32_REG;
 
 typedef union BIT32_GROUP_DEF {
+   // all  整体访问联合体的存储区，可与具名字段对照。
    Uint32     all;
+   // half  按高低半字访问。
    BIT32_REG  half;
 }BIT32_GROUP;
 

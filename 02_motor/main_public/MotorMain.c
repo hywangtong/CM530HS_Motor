@@ -27,6 +27,7 @@ extern s32 PmsmFwcMixMethod(void);
     性能模块初始化程序：主循环前初始化性能部分的变量
 (所有等于0的变量无需初始化)
 ************************************************************/
+// 初始化电机对象、回调和首次反馈。
 void InitForMotorApp(void)
 {
 	DisableDrive();
@@ -81,6 +82,7 @@ void InitForMotorApp(void)
 /************************************************************
 主程序不等待循环：用于执行需要快速刷新的程序，要求程序非常简短
 ************************************************************/
+// 当前实现为空，保留接口供调用方使用。
 void Main0msMotor(void)
 {
 
@@ -95,9 +97,12 @@ void Main0msMotor(void)
 4. SVC 不进行编码器测速， FVC和VF会计算编码器速度；
 
 ************************************************************/
+// 推进每个基础时隙的电机任务。
 void Main05msMotor(void)
 {
+	// m_s32  计算中间值，按 gPmsmRotorPosEst.CurFreqSetReal / 100 求得。
 	s32 m_s32;
+	// m_NegTorqueLimit  反向转矩限值。
 	s16 m_NegTorqueLimit;
 
 	//GetFeedRotorSpeed();               //编码器测速，确保间隔均匀
@@ -219,6 +224,7 @@ void Main05msMotor(void)
 思路：数据输入->数据转换->控制算法->公共变量计算->自我保护->控制输出
 执行时间：不被中断打断的情况下约120us
 ************************************************************/
+// 依次接收慢速参数和快速给定。
 void Main2msMotorA(void)
 {
 
@@ -241,6 +247,7 @@ void Main2msMotorA(void)
 
 }
 
+// 按运行步骤选择控制或辨识分支。
 void Main2msMotorB(void)
 {     
     gIPMZero.zFilterCnt++;  
@@ -360,6 +367,7 @@ void Main2msMotorB(void)
 	}	
 }
 
+// 更新运行监测和设备保护。
 void Main2msMotorC(void)
 {
     InvCalcPower();     // 功率、转矩计算
@@ -369,6 +377,7 @@ void Main2msMotorC(void)
 	InvDeviceControl();			
 }
 
+// 准备并发布两组电机反馈。
 void Main2msMotorD(void)
 {
 //电流零漂检测，AD零漂和线性度检测
@@ -387,14 +396,22 @@ void Main2msMotorD(void)
 /*************************************************************
 	为功能模块准备需要的所有参数
 *************************************************************/
+// 把内部控制量转换为上报数据。
 void SendDataPrepare(void)		
 {
+    // tempU  计算中间值，按 (Uint)((int)gRotorTrans.RTPos + gRotorTrans.PosComp) 求得。
     Uint tempU;
+    // mAiCounter  取自 gAI.aiCounter。
     int   mAiCounter;
+    // mTotal1  取自 gAI.ai1Total。
     Ulong mTotal1;
+    // mTotal2  取自 gAI.ai2Total。
     Ulong mTotal2;
+    // mTotal3  取自 gAI.ai3Total。
     Ulong mTotal3;
+    // mRatio  电压调制比中间值。
     Uint   mRatio;
+    // m_AIVol  计算中间值，按 mTotal1 / mAiCounter 求得。
     long  m_AIVol;
 	///////////////////////////////////////////////停机时候显示电流为0处理
 	if((gMainStatus.RunStep == STATUS_LOW_POWER) ||
@@ -470,9 +487,12 @@ void SendDataPrepare(void)
     区分驱动方式，主要完成为05ms速度环控制准备好参数；
     
 ************************************************************/
+// 推进运行状态下的控制计算。
 void RunCaseRun2Ms(void)
 {
+    // Imtset_M  用于更新 gIMTSet.M。
     long  Imtset_M;
+	// m_long  计算中间值，按 ((long)gVCPar.PosVCTorqueLim<<12)/1000 求得。
 	long  m_long;
 
     //EnableDrive();
@@ -604,6 +624,7 @@ void RunCaseRun2Ms(void)
     启动机运行前的数据初始化处理，为电机运行准备初始参数
 
 ************************************************************/
+// 进入运行前准备控制参数。
 void PrepareParForRun(void)
 {
     // 设置控制模式和电机类型的组合，用于控逻辑分类。运行中不运行修改，尤其是不能与参数辨识状态冲突
@@ -677,6 +698,7 @@ void PrepareParForRun(void)
 /************************************************************
 	切换到停机状态(公用子函数)
 ************************************************************/
+// 把运行状态切回停止。
 void TurnToStopStatus(void)
 {
 	DisableDrive();
@@ -687,6 +709,7 @@ void TurnToStopStatus(void)
 /*******************************************************************
     停机状态的处理
 ********************************************************************/
+// 处理停机状态及再次启动条件。
 void RunCaseStop(void)
 {
 //停机封锁输出
@@ -781,8 +804,10 @@ void RunCaseStop(void)
 	输出电压是以电机额定电压为基值的标么值,所以:
 	m = 输出电压标么值/(母线电压/母线电压基准)
 *************************************************************/
+// 把电压指令换算为调制比。
 void CalRatioFromVot(void)
 {
+    // m_Ratio  判断条件为 m_Ratio > 8192。
     u16 m_Ratio;
 
     // 计算调制系数
@@ -813,6 +838,7 @@ void CalRatioFromVot(void)
 
 注意:该函数在参数辨识中也有使用，对它的修改，需要检查是否影响空载辨识
 *************************************************************/
+// 依据载波和计数方向调度实时控制。
 void ADCEndIsr()
 { 
 #if 1
@@ -957,6 +983,7 @@ void ADCEndIsr()
 * Output         : None
 * Return         : None
 ******************************************************************************/
+// 执行载波周期点的控制计算。
 void PWMPeriodIsr(void)
 {
 	///gCpuTime.PeriodIntBase=GetTime();
@@ -1041,6 +1068,7 @@ void PWMPeriodIsr(void)
 * Output         : None
 * Return         : None
 ******************************************************************************/
+// 执行载波零点的采样和变换。
 void PWMZeroIsr(void)
 {
 	///gCpuTime.ZeroIntBase=GetTime();
@@ -1068,6 +1096,7 @@ void PWMZeroIsr(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 恢复常规 ADC 处理入口。
 void ResetADCEndIsr(void)
 {
     // 恢复常规控制入口，下一次 ADC 中断仍经 main.c 中的同一向量分发。
@@ -1080,6 +1109,8 @@ void ResetADCEndIsr(void)
 * Output         : None
 * Return         : None
 *******************************************************************************/
+// 切换共享 ADC 向量使用的回调函数。
+// @param p_mADCIsr 下一次 ADC 中断调用的处理函数。
 void SetADCEndIsr(void (*p_mADCIsr)())
 {
     gMainCmd.pADCIsr = p_mADCIsr;                    //设置ADC结束中断的默认处理程序

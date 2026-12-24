@@ -1,6 +1,7 @@
 @echo off
 setlocal
 REM Tool selection, highest priority first: argument 2, CG_TOOL_ROOT, C2000_CGT, PATH.
+REM HEX holds the converter command. Later assignments override this PATH lookup.
 set "HEX=hex2000.exe"
 if defined C2000_CGT set "HEX=%C2000_CGT%\bin\hex2000.exe"
 if defined CG_TOOL_ROOT set "HEX=%CG_TOOL_ROOT%\bin\hex2000.exe"
