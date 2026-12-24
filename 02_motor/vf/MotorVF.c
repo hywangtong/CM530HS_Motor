@@ -1,3 +1,5 @@
+// V/F 控制分别处理电压曲线、转矩提升、转差和抑振。
+// 跟踪频率变化时还要检查过流和母线过压调整量。
 /****************************************************************
 文件功能：VF控制相关程序，包括VF曲线计算、转矩提升、转差补偿、抑制振荡等处理
 文件版本： 
@@ -638,6 +640,7 @@ void VfOverCurDeal()
 	m_Coff = gVFPar.ocGain;
 
     // 判断加减速第一拍
+    // 比较本轮与上轮速度状态，切换时重新设置过流调节的起始条件。
     gVfFreq2.spedChg = (gVfFreq2.preSpdFlag != gMainCmd.Command.bit.SpeedFlag) ? 1 : 0;
     gVfFreq2.preSpdFlag = gMainCmd.Command.bit.SpeedFlag; 
 
@@ -1006,6 +1009,7 @@ void VfOscIndexCalc()
 
     gHVfOscIndex.AnglePowerFactor = Filter4(abs(gIAmpTheta.PowerAngle), gHVfOscIndex.AnglePowerFactor);
     //gHVfOscIndex.wCntRltm = 1000L*100L*2L / freqRun;        // active window, 2* T_run
+    // 按当前实际频率换算观察窗口，频率变化时参与统计的样本数也随之变化。
     gHVfOscIndex.wCntRltm = 1000L*100L*2L / gMainCmd.FreqReal;
     curPhase = gHVfOscIndex.AnglePowerFactor;
     

@@ -1,3 +1,5 @@
+// 主循环按计时器分配后台任务，ADC 和跳闸中断独立响应。
+// 跟踪一次控制更新时需同时确认当前时隙和 ADC 回调。
 /****************************************************************
 文件说明：基于TMS320F280X DSP的电机控制软件
           深圳市日业电气有限公司
@@ -50,6 +52,7 @@ void main(void)
    	EINT;   							    
    	ERTM;   							    
 
+	// 计数器先自增再取低两位，因此上电后首次命中时隙 3，随后按 0、1、2、3 轮转。
 	m_LoopFlag = 2;
 	m_BaseTime = GetTime();
     
@@ -60,12 +63,14 @@ void main(void)
         {            
 			gTestView = m_DetaTime;
 			m_LoopFlag ++;			
+			// 基准按固定步长回退，保留本次超出的计数，避免把执行延迟累积到下一个周期。
 			m_BaseTime -= C_TIME_05MS;
  			KickDog();
 
             #ifdef CPU_TIME_DEBUG
             gCpuTime.Motor05MsBase = GetTime();
             #endif
+            // 每个时隙都先执行电机快速任务，下面四个分支各自的标称周期为 2 ms。
             Main05msMotor();                        // 驱动0.5ms程序
             #ifdef CPU_TIME_DEBUG
             gCpuTime.Motor05Ms = gCpuTime.Motor05MsBase - GetTime();
@@ -99,6 +104,7 @@ void main(void)
 			    #ifdef CPU_TIME_DEBUG
 				gCpuTime.MFC2msBase = GetTime();
                 #endif  
+                // 本时隙先由功能层提交参数，再由电机层读取慢速参数和上一时隙的快速给定。
                 Main05msFunctionD();
                 Main2msMotorA(); 
 				//Main2msMotorB(); 
@@ -125,6 +131,7 @@ void main(void)
             gCpuTime.Det05msClk = __IQsat(m_DetaTime, 65535, C_TIME_05MS);
         }
 
+		// 这两个后台入口位于定时判断之外，调用间隔取决于本轮主循环耗时。
 		Main0msFunction();				//不等待循环－执行功能部分程序
 		Main0msMotor();					//不等待循环－执行电机控制部分程序
    	}
@@ -145,6 +152,7 @@ interrupt void ADC_Over_isr(void)
 	EINT;
 	gCpuTime.ADCIntBase = GetTime();
 	//ADCOverInterrupt();
+	// 正常控制和辨识共用中断入口，具体处理函数由 SetADCEndIsr 和 ResetADCEndIsr 切换。
 	gMainCmd.pADCIsr();                         /*修改为函数指针方式执行ADC结束中断程序，默认ADCEndIsr()*/					
 	gCpuTime.ADCInt = gCpuTime.ADCIntBase - GetTime();
 	DINT;
@@ -159,6 +167,7 @@ interrupt void ADC_Over_isr(void)
 interrupt void EPWM1_TZ_isr(void)
 {
 	DisableDrive();								//首先封锁输出
+	// EPWM1 跳闸直接进入硬件故障处理，区别于下方 EPWM2 的逐周期限流标志。
 	HardWareErrorDeal();					    //处理硬件故障－电机控制模块处理
                 // 
    	PieCtrlRegs.PIEACK.all = PIEACK_GROUP2;	    // Acknowledge this interrupt
@@ -170,6 +179,7 @@ interrupt void EPWM1_TZ_isr(void)
 interrupt void EPWM2_TZ_isr(void)
 {               
 	DisableDrive();								//首先封锁输出,周期中断中开启
+    // 此处只记录事件并应答中断组，常规 ADCEndIsr 在满足恢复条件时清标志。
     gCBCProtect.CBCIntFlag = 1;  
    	PieCtrlRegs.PIEACK.all = PIEACK_GROUP2;	    // Acknowledge this interrupt
 }

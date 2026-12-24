@@ -1,3 +1,5 @@
+// 系统启动先准备时钟和 RAM 运行代码，再配置中断向量与外设。
+// 全局中断由 main 在两层初始化后打开。
 /***************************************************************************
  该文件提供对所有需要使用的外设初始化操作，主要包括：
 1、系统时钟初始化
@@ -61,6 +63,7 @@ void InitSysCtrl()
     // Initialize the PLL control: PLLCR and CLKINDIV
     // DSP28_PLLCR and DSP28_CLKINDIV are defined in DSP2803x_Examples.h
     InitPll(PLLCCR_DIV,PLLSTS_DIV);	//setting the sysclkout   
+    // InitFlash 位于 ramfuncs，先按链接器提供的复制表搬运，再调用该函数。
     copy_prg(&prginRAM);		// Move the program from FLASH to RAM
     InitFlash();				// Initializes the Flash Control registers
 
@@ -81,6 +84,7 @@ void InitInterrupt()
 
    EALLOW;  						//设置用户服务程序
    //PieVectTable.TINT0 		= &cpu_timer0_isr;		//定时中断	
+   // ADC 向量固定指向分发入口，运行时切换的是 gMainCmd.pADCIsr。
    PieVectTable.ADCINT1     = &ADC_Over_isr;		//ADC结束中断
    PieVectTable.EPWM1_TZINT = &EPWM1_TZ_isr;		//过流中断
    //PieVectTable.EPWM1_INT 	= &EPWM1_zero_isr;		//下溢中断   
@@ -130,6 +134,7 @@ void copy_prg(COPY_TABLE *tp)
 
 	size = (Uint)crp->size - 1;
 
+	// 每条记录分别给出加载地址和运行地址，搬运范围取自当前记录。
 	MovePrgFrFlashToRam(crp->src_addr, crp->dst_addr, size);
 }
 

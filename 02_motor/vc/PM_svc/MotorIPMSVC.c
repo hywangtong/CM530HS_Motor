@@ -1,3 +1,4 @@
+// 永磁同步电机无速度传感器估算。模型使用上次电压、电流和本轮反馈，估算速度还需经过低通滤波。
 /***********************************Inovance***********************************
 功能描述（Function Description）:同步机无速度传感器控制
 最后修改日期（Date）：
@@ -248,6 +249,7 @@ void PmsmSvcCtrl(void)
 
     //估计转速和位置
     gPmsmRotorPosEst.SpeedEstValue    = m_Long + (((s32)gPmsmRotorPosEst.InvOfKf * (s32)gPmsmRotorPosEst.BmfEstValue)>>7);///Q15
+    // 估算瞬时值与滤波值分别保留，调试动态响应时需区分两者。
     gPmsmRotorPosEst.SpeedEstValueLpf = gPmsmRotorPosEst.SpeedEstValueLpf + (gPmsmRotorPosEst.SpeedEstValue/gPmsmRotorPosEst.SvcSpeedLpfCoef) 
                                         -(gPmsmRotorPosEst.SpeedEstValueLpf /gPmsmRotorPosEst.SvcSpeedLpfCoef);///Q15
     
@@ -259,6 +261,7 @@ void PmsmSvcCtrl(void)
     gPmsmRotorPosEst.BmfEstValueLast   = gPmsmRotorPosEst.BmfEstValue;
     gPmsmRotorPosEst.SpeedEstValueLast = gPmsmRotorPosEst.SpeedEstValue;
     
+    // 在本轮估算完成后更新历史电流，供下一次模型计算使用。
     gPmsmRotorPosEst.IdLast = m_Id;
     gPmsmRotorPosEst.IqLast = m_Iq;
     gPmsmRotorPosEst.UdLast = m_Ud;

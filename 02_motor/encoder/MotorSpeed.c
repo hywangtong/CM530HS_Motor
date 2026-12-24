@@ -1,3 +1,5 @@
+// 测速路径根据反馈来源取得转子速度，再保留滤波状态。
+// 调试时应分别观察 SpeedFeed 和 SpeedFeedFilter。
 /***********************************Inovance***********************************
 功能描述（Function Description）:编码器反馈文件，包括位置反馈和速度反馈的处理
     1) M法测速
@@ -138,6 +140,7 @@ void GetFeedRotorSpeed(void)
         m_Data =  163840L / (10 + 3*gVCPar.VCSpeedFilter);
 		gAsr.KPLowCoff = 15;
     } 
+	// 滤波器保留额外精度，下一步右移 9 位才得到使用值。
 	gRotorSpeed.SpeedFeedFilter = FilterL(gRotorSpeed.SpeedFeedFilter,gRotorSpeed.SpeedFeed,m_Data);  
     m_SpeedFeed = gRotorSpeed.SpeedFeedFilter>>9;
 	gRotorSpeed.SpeedFeedQ12 = (s16)__IQsat(m_SpeedFeed,32767,-32767);
@@ -170,6 +173,7 @@ void GetFeedSpeedQEP(void)
         DINT;
         m_QEPCnt        = GetQepCnt();
         m_Time          = GetTime();
+        // 同时读取锁存的计时值与捕获周期，二者分别来自 QCTMRLAT 和 QCPRDLAT。
         m_CaptureTime   = GetQepTimLat(); 
         m_CapturePeriod = GetQepTimPrdLat();
         EINT;

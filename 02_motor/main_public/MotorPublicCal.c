@@ -1,3 +1,5 @@
+// 公共运行分支包括对地检测、制动和硬件故障处理。
+// 对地检测临时借用辨识采样回调，退出时需恢复常规入口。
 /****************************************************************
 文件功能：包含驱动部分与控制方式无关的独立模块
 文件版本：
@@ -25,6 +27,7 @@ void RunCaseShortGnd(void)
 	switch(gMainStatus.SubStep)
 	{
 		case 1:
+		    // 检测阶段借用电阻辨识的 ADC 处理函数，后续 ResetADCEndIsr 与此处配对。
 		    SetADCEndIsr(ADCEndIsrTuneR1);                      // 借用定子电阻辨识的中断程序，只采样电压和电流，不发波
             //gMainStatus.PrgStatus.bit.PWMDisable = 1;
 			gShortGnd.Comper = SHORT_GND_PERIOD;
@@ -336,6 +339,7 @@ Uint MaxUVWCurrent(void)
 	1)硬件过流后HOC电平会被拉低，否则为高
 	在TZ1中断里面检测GPIO41电平判断当前是否为硬件过流Err02，否则为模块故障Err01
 *************************************************************/
+// 由 EPWM1 跳闸中断直接调用，排查时还需查看保护任务记录的故障位。
 void HardWareErrorDeal()
 {
     int counter = 0, sum = 0, i;

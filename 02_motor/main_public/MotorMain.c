@@ -1,3 +1,5 @@
+// 后台 A 读取参数，B 按运行状态分派，C、D 继续处理并回传结果。
+// ADC 中断使用独立回调执行实时控制。
 /****************************************************************
 文件功能：和电机控制相关的程序文件，电机控制模块的主体部分
 文件版本：
@@ -221,6 +223,7 @@ void Main2msMotorA(void)
 {
 
 //从控制板获取参数
+	// 先读慢速参数，再读快速命令。两组数据由功能层在不同的时隙准备。
 	ParGet2Ms();
     ParGet05Ms();
 //ParameterChange2Ms();
@@ -339,6 +342,7 @@ void Main2msMotorB(void)
 			break;
 
 		case STATUS_GET_PAR:	                    //参数辨识状态，移到0.5ms时要同时修改参数传递
+			// 辨识流程按步骤跨周期推进，采样期间还可能切换 ADC 回调。
 			RunCaseGetPar();            
 			break;
 
@@ -374,6 +378,7 @@ void Main2msMotorD(void)
     SendDataPrepare(); 
     
 //把实时数据传送给控制板
+	// 本轮反馈先写状态和监视量，再更新快速数据，功能层 A 在后续时隙读取。
 	ParSend2Ms();
     ParSend05Ms();
 // End
@@ -812,6 +817,7 @@ void ADCEndIsr()
 { 
 #if 1
 
+	// 只有仍在启动、无故障且计数方向符合条件时，才处理 EPWM2 留下的限流标志。
 	if((gCBCProtect.CBCIntFlag == 1)&&(gMainCmd.Command.bit.Start == 1)
 		&&(0 == EPwm1Regs.TBSTS.bit.CTRDIR)&&(gError.ErrorCode.all == 0))		 //周期中断
 	{
@@ -824,6 +830,7 @@ void ADCEndIsr()
 		EDIS;
 	}
 	
+	// 高载波时按计数方向分开执行零点和周期任务，低载波常规分支在同次中断内执行两者。
 	if(gBasePar.FcSetApply > C_DOUBLE_ACR_MAX_FC)
 	{
 		/*重新赋值与载频相关的系数*/
@@ -1063,6 +1070,7 @@ void PWMZeroIsr(void)
 *******************************************************************************/
 void ResetADCEndIsr(void)
 {
+    // 恢复常规控制入口，下一次 ADC 中断仍经 main.c 中的同一向量分发。
     gMainCmd.pADCIsr = ADCEndIsr;                    //设置ADC结束中断的默认处理程序
 }
 

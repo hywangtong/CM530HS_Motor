@@ -1,3 +1,5 @@
+// 数组下标是两层之间的接口约定。
+// ParGet 接收给定，ParSend 发布反馈，功能层的对应操作见 FunInterface.c。
 /****************************************************************
 文件功能：和功能模块的数据交互程序，单CPU下使用数组拷贝，双CPU下通讯
 文件版本： 
@@ -63,6 +65,7 @@ void ParGet05Ms(void)
     gExtendCmd.all                  =	gSendToMotor05MsDataBuff[1]	;
     gMotorInfo.MotorType            =	gSendToMotor05MsDataBuff[3]	;
 
+	// 先读取槽位 3 的电机类型，非 IM 电机的非零辨识命令还需加 10 才对应内部枚举。
 	m_Data                          =   gSendToMotor05MsDataBuff[2];
 	if((gMotorInfo.MotorType != MOTOR_TYPE_IM)&&(m_Data))
 	{
@@ -70,6 +73,7 @@ void ParGet05Ms(void)
 	}
     gGetParVarable.TuneType         =	(TUNE_FLOW_ENUM)m_Data;
     
+    // 这里是快速通道的频率给定，慢速通道的目标频率另存到 FreqDesired。
     gMainCmd.FreqSet                =	gSendToMotor05MsDataBuff[4]	;
     gOutVolt.vfSplit                =	gSendToMotor05MsDataBuff[5]	;
     gMotorInfo.Votage               =	gSendToMotor05MsDataBuff[6]	;
@@ -89,6 +93,7 @@ void ParSend2Ms(void)
 {	
     gSendToFunctionDataBuff[0]	=	gMainStatus.StatusWord.all	;
     gSendToFunctionDataBuff[1]	=	gGetParVarable.StatusWord	;
+    // 两个故障字分别写入槽位 2、3，功能层按相同顺序还原到 errorsCodeFromMotor。
     gSendToFunctionDataBuff[2]	=	gError.ErrorCode.ErrorCodeStruct.ErrorCode1	;
     gSendToFunctionDataBuff[3]	=	gError.ErrorCode.ErrorCodeStruct.ErrorCode2	;
     gSendToFunctionDataBuff[4]	=	gError.ErrorInfo[0].all	;
@@ -187,6 +192,7 @@ void ParGet2Ms(void)
     gBasePar.FcSet               =	gSendToMotor2MsDataBuff[3]	;//F0-26  
     gMotorInfo.Power             =	gSendToMotor2MsDataBuff[4]	;//F4-01电机额定功率 
     
+    // 与功能层从 ratingSpeed 起连续打包的字段对齐，不能只在一端调整顺序。
     gMotorExtInfo.Rpm            =	gSendToMotor2MsDataBuff[5]	; //F4-06 
     gMotorExtInfo.I0             =	gSendToMotor2MsDataBuff[6]	; //F4-07 
     gMotorExtInfo.R1             =	gSendToMotor2MsDataBuff[7]	; //F4-08 

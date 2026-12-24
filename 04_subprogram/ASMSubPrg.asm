@@ -1,3 +1,4 @@
+; 定点数学子程序。系数使用不同的 Q 格式，需结合每一步乘法后的移位理解结果尺度。
 ;***********************************************************************; 
 ;文件说明：用汇编语言实现的公共子函数
 ;文件版本：
@@ -39,6 +40,7 @@ K3      .set 0xAACC             ; Scaled to Q12
 K2      .set 0x45B8             ; Scaled to Q15
 K1      .set 0x7338             ; Scaled to Q14
 
+; 正弦计算先保存状态并折算到第一象限，再以折算后的自变量计算多项式。
 _qsin:	PUSH	ST0
 		PUSH	ST1
 
@@ -157,6 +159,7 @@ B5      .set    00e5ah          ; 0.0560605 scaled by 2^16
 SQRT2   .set    05a82h           ;(1/sqrt(2)) in Q15 format
                                 ; Also sqrt(2) in Q14 format
 
+; 平方根先规格化输入，保留移位次数的奇偶性，用于恢复结果的尺度。
 _qsqrt:		PUSH	ST0
 			PUSH	ST1
                                     ; ACC=X in Q16 format

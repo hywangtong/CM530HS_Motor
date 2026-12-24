@@ -1,3 +1,5 @@
+// 辨识主流程设置激励并推进步骤，中断回调采集响应。
+// 定位脉冲和电阻辨识使用不同回调，退出时恢复常规处理。
 /***************************************************************************
 文件功能：同步机参数辨识，包括初始位置检测，编码器零点位置、方向辨识
 文件版本：
@@ -65,6 +67,7 @@ void SynTuneInitPos(void)
 	switch(gGetParVarable.IdSubStep)
 	{
 		case 1:                                             // 初始化变量
+		    // 后续 ADC 中断转入脉冲定位采样，直到主流程恢复常规回调。
 		    SetADCEndIsr(ADCEndIsrTune_POLSE_POS);
 			gIPMInitPos.Waite = 0;
             //gIPMInitPos.InitPWMTs	= (50 * DSP_CLOCK);	    //50us
@@ -238,6 +241,7 @@ void SynInitPosDetect(void)
 
 				case 1:
 				case 4:
+					// 以当前扇区选择施加的开关组合，具体相序见 SynInitPosDetSetPwm。
 					SynInitPosDetSetPwm(gIPMInitPos.Section);                   // 发脉冲
 					break;
 
@@ -297,6 +301,7 @@ void SynInitPosDetect(void)
 			DisableDrive();
 			SynInitPosDetSetPwm(6);
             
+			// 利用前面各扇区的响应计算线间电感，后续还需换算到电机轴系。
 			SynCalLabAndLbc();
 			SynInitPosDetCal();  ///初始位置计算
 
@@ -1072,6 +1077,7 @@ void SynTuneBemf()
 			if(m_Waite > 10)
 			{
 			    m_Waite = 0;
+	            // 分别清空两组电流和电压累计值，避免上次辨识样本进入本次结果。
 	            gEstBemf.TotalId1 = 0;
 	            gEstBemf.TotalId2 = 0;
 	            gEstBemf.TotalVq1 = 0;
@@ -1240,6 +1246,7 @@ void RsIdentify(void)
 	Uint  m_UData1,m_UData2,m_UData3,m_MaxCur;
 	Ulong m_ULong1,m_ULong2;
  
+    // 电阻辨识改用 R1 回调，与脉冲定位使用的采样入口不同。
     SetADCEndIsr(ADCEndIsrTuneR1);
 
     m_MaxCur = ((Ulong)gInvInfo.InvCurrent * 3277)>>12;     //80%变频器额定电流

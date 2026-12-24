@@ -1,3 +1,4 @@
+// 公共定点调节器和滤波器。各入口的增益移位、积分范围与历史状态不同，参数须与具体实现配套。
 /****************************************************************
 文件功能：主程序中调用的大的模块函数
 文件版本：
@@ -151,6 +152,7 @@ void PID32(PID32_STRUCT * pid)
     //计算积分作用
 	m_OutKi = ((llong)pid->KI * (llong)pid->Deta)>>16;
 	pid->Total = pid->Total + m_OutKi;
+	// 积分更新后单独限幅，避免积分状态超出本轮允许的范围。
 	pid->Total = __IQsat(pid->Total, mTotalMax, mTotalMin);
 
 	//计算PID的输出
@@ -178,6 +180,7 @@ int Filter(int LastOne, int Input, int Coff)
 	}
 
 	m_Add = ((long)m_Deta * (long)Coff)>>15;
+	// 定点乘法截断可能得到零增量，此分支按偏差方向补一个最小步长。
 	if(m_Add == 0)
 	{
 		m_Add = (m_Deta > 0)?1:-1;

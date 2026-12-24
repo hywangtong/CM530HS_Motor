@@ -1,3 +1,5 @@
+// 调试缓冲区按通道分开存储。
+// 分析波形时先核对所选记录模式以及 gDebugPoint 的推进条件。
 #include "MotorDefine.h"
 #include "SubPrgInclude.h"
 #include "MotorInclude.h"
@@ -178,6 +180,7 @@ void DebugSaveDeal(Uint savePrgPos)
 		}
 		
 	
+		// 四个通道写入相同下标后才推进采样点，按列读取可还原同一时刻的数据。
 		gDebugBuffer0[gDebugPoint] = m_CH1;//CH1
 		gDebugBuffer1[gDebugPoint] = m_CH2;//CH2
 		gDebugBuffer2[gDebugPoint] = m_CH3;//CH3

@@ -1,3 +1,4 @@
+// 将机型表和功能层参数换算为控制使用的基准量。区分额定参数、标幺给定与换算后的实际频率。
 /****************************************************************
 文件功能：处理从功能部分获得的运行参数
 文件版本： 
@@ -214,6 +215,7 @@ void SystemParChg2Ms()
 	///以50Hz为例,unit: 1Hz  0.1hz  0.01Hz
 	///     FullFreq01: 7000 7000   7000	
 	///       FullFreq: 70   700    7000	
+	// 两种频率基准使用不同单位，先按 pu2siCoeff 或 si2puCoeff 对齐再加余量。
 	gBasePar.FullFreq01 = (Ulong)gBasePar.MaxFreq * (Ulong)gMainCmd.pu2siCoeff + 2000;	//32767表示的频率值
 	gBasePar.FullFreq =   gBasePar.MaxFreq + 20 * gMainCmd.si2puCoeff;	//频率基值
 	gMotorInfo.FreqPer =  ((Ulong)gMotorInfo.Frequency <<15) / gBasePar.FullFreq;
@@ -276,6 +278,7 @@ void RunStateParChg2Ms()
     m_UData = abs(gMainCmd.FreqDesired);
     gMainCmd.FreqDesiredReal = ((Ullong)m_UData * gBasePar.FullFreq01 + (1<<14))>>15;  ///实际目标频率,非标幺
 
+    // 给定可带方向，使用有符号宽乘积并在右移 15 位之前加入半个量化单位。
     gMainCmd.FreqSetReal = ((llong)gMainCmd.FreqSet * (llong)gBasePar.FullFreq01 + (1<<14))>>15;  ///实际设定频率,非标幺
     gMainCmd.FreqSetBak = gMainCmd.FreqSet;
     

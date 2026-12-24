@@ -1,3 +1,5 @@
+// 三相 PWM 初始化和比较值更新。
+// 区分调制计算出的 U、V、W 与最终写入 ePWM 的比较寄存器。
 /****************************************************************
 文件功能：PWM发送部分的程序，包括：死区补偿计算、VF下调制方法、VC下SVPWM计算、DSP模块BUG规避
 文件版本： 
@@ -45,6 +47,7 @@ void InitSetPWM(void)
 	/////////////PWM1//////////////
 //Set the Time-Base (TB) Module
 	EPwm1Regs.TBPRD = C_INIT_PRD; 
+	// CMPB 由周期减去采样延时得到，调整周期时应同时核对采样触发位置。
 	EPwm1Regs.CMPB = EPwm1Regs.TBPRD - gADC.DelayApply;
 	EPwm1Regs.TBPHS.all = 0;
 	EPwm1Regs.TBCTL.all = 0xE012;
@@ -297,6 +300,7 @@ void OutPutPWMVC(void)
 	gPWM.V = (((long)SinV * (long)gPWM.gPWMPrdApply)>>13);
 	gPWM.W = (((long)SinW * (long)gPWM.gPWMPrdApply)>>13);
 
+	// 先补偿三相比较值，再由 SendPWM 统一处理边界并写入寄存器。
 	DeadBandComp();
 	SendPWM();
 }
@@ -719,6 +723,7 @@ void SendPWM()
 	//...(CMPR=!0)=>(CMPR=0)、(CMPR=!0)=>(CMPR=0)第一拍修改寄存器
 	if(EPwm1Regs.TBSTS.bit.CTRDIR == 0)    //下降沿执行的中断
     {
+        // 零比较值和满周期比较值分别处理，还要检查上一次写入的 CMPA 才能识别边界切换。
         if(gPWM.U == 0)
     	{
     		if(EPwm1Regs.CMPA.half.CMPA != 0)
@@ -841,6 +846,7 @@ void SendPWM()
         //6EPwm1Regs.CMPB = EPwm1Regs.TBPRD - gADC.DelayApply;
     }    
 
+	// 三路共用本次应用的周期，随后按 U、V、W 顺序写入 ePWM1、2、3 的 CMPA。
 	EPwm1Regs.TBPRD = gPWM.gPWMPrdApply; 
 	//EPwm1Regs.CMPB  = EPwm1Regs.TBPRD - gADC.DelayApply;
 	EPwm2Regs.TBPRD = gPWM.gPWMPrdApply;

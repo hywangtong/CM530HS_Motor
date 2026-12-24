@@ -1,3 +1,4 @@
+// 载波计算决定相位步长，输出相位再参与各相死区补偿。同步模式的各张表使用同一档位索引。
 /****************************************************************
 文件功能：载频和载波周期相关计算,包括调制方式的确定
 文件版本:
@@ -376,6 +377,7 @@ void SynPWMAngleCal(void)
 
 	m_AbsFreq  = abs(gMainCmd.FreqSyn);
 	m_Long = ((Ullong)gBasePar.FullFreq01 * (Ullong)m_AbsFreq)>>7;
+	// 先扩展到长整数再乘当前档位系数，除法和右移共同恢复目标尺度。
 	m_Long = ((Ullong)m_Long * (Ullong)gSynNcTable[gSynPWM.Index] / 100)>>8;
     
 	m_Fc = (((Ullong)m_Long<<9))/100;			//当前载波频率
@@ -412,6 +414,7 @@ void SynPWMAngleCal(void)
 	DINT;
 	if(gMainCmd.FreqSyn >= 0)
 	{
+		// 步进量和补偿量来自同一角度表，补偿量使用右移后的精度。
 		gPhase.StepPhase = gSynStepAngleTable[gSynPWM.Index];
 		gPhase.CompPhase = (gSynStepAngleTable[gSynPWM.Index]>>15);// + COM_PHASE_DEADTIME;
 	}
@@ -553,6 +556,7 @@ void CalDeadBandComp(void)
 	****************************************************/
 	phase = gPhase.IMPhase + gIAmpTheta.ThetaFilter + gPhase.CompPhase + 16384;
 
+    // 三相共用补偿幅值，各自按移相后的角度确定补偿方向和大小。
     gDeadBand.CompU = CompOnePhase(phase,m_Com);
 
     phase -= 21845;  //120度    

@@ -1,3 +1,5 @@
+// 编码器初始化、方向判断与转子位置换算。
+// 方向判定使用多次位置变化，速度滤波另见 MotorSpeed.c。
  /***************************************************************
 文件功能： 所有编码器测速的处理，ABZ, UVW信号，旋变
 文件版本： 
@@ -123,6 +125,7 @@ void InitSetQEP(void)
     (*EQepRegs).QCAPCTL.bit.UPPS = 0;	
 	(*EQepRegs).QCAPCTL.bit.CEN = 1;
 	(*EQepRegs).QPOSCNT = 0;
+	// 位置计数器使用完整的 32 位范围，后续位置差可能跨越计数器回绕点。
 	(*EQepRegs).QPOSMAX = 0xFFFFFFFF;
 
 	(*EQepRegs).QEINT.all = 0;
@@ -238,6 +241,7 @@ s16 JudgeABDir(void)
 		gPGDir.ABAngleBak = gIPMPos.RotorPos;
 	}
 
+	// 有效变化累计超过阈值才确认方向，反向变化会抵消先前的计数。
 	if(gPGDir.ABDirCnt > 2)    		         return (DIR_FORWARD);
 	else if(gPGDir.ABDirCnt < -2)           return (DIR_BACKWARD);
 	else							         return (DIR_ERROR);
@@ -250,6 +254,7 @@ s16 JudgeUVWDir(void)
 {
     int m_Deta;
     
+    // 先按当前 UVW 组合更新角度，再与上次记录的角度比较。
     GetUvwPhase(); 
     m_Deta = (int)gUVWPG.UVWAngle - (int)gPGDir.UVWAngleBak;
     

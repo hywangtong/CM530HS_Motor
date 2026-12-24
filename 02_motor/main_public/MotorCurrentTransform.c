@@ -1,3 +1,5 @@
+// 三相电流先投影到静止坐标，再按 IMPhase 旋转到 M、T 轴。
+// 保留高精度结果供电流环使用。
 /****************************************************************
 文件功能：电流、电压的坐标变换
 文件版本：
@@ -73,11 +75,13 @@ void ChangeCurrent(void)
 
     // 获取三相电流瞬时值, 三相电流转换为定子两相坐标轴下的电流
 	UVWToAlphBetaAxes((UVW_STRUCT_Q24*)&gIUVWQ24,(ALPHABETA_STRUCT*)&gIAlphBeta);
+    // 静止坐标的 Q12 副本直接截位，旋转变换仍读取原精度的 gIAlphBeta。
     gIAlphBetaQ12.Alph = gIAlphBeta.Alph>>12;
     gIAlphBetaQ12.Beta = gIAlphBeta.Beta>>12;
 	// 定子两相坐标轴下电流转换为DQ下的电流
 	AlphBetaToDQ((ALPHABETA_STRUCT*)&gIAlphBeta,gPhase.IMPhase, &gIMTQ24);
     
+	// M、T 轴先右移到 Q12 再滤波，结果与本轮 Q24 瞬时值存在滤波延迟。
 	gIMTQ12.M = Filter2((gIMTQ24.M>>12), gIMTQ12.M);
 	gIMTQ12.T = Filter2((gIMTQ24.T>>12), gIMTQ12.T);
     

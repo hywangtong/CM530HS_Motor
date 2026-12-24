@@ -1,3 +1,5 @@
+// 采样路径维护电流零偏、母线电压及模拟输入累计量。
+// 三相电流结果交给 MotorCurrentTransform.c 做坐标变换。
 /****************************************************************
 文件功能: AD模块初始化，模拟量采样和转换
 文件版本：
@@ -40,6 +42,7 @@ void GetCurExcursion(void)
 
 	gExcursionInfo.EnableCount++;
 	gExcursionInfo.EnableCount = (gExcursionInfo.EnableCount>200)?200:gExcursionInfo.EnableCount;
+	// 使能计数达到门限前持续清空累加量，避免把前期样本带入零偏统计。
 	if((gExcursionInfo.EnableCount < 200))
 	{
 		gExcursionInfo.TotalIu = 0;
@@ -89,6 +92,7 @@ void GetUDCInfo(void)
 
    	m_uDC = ((Uint32)ADC_UDC * gUDC.Coff)>>16;                  //9
    	gUDC.uDC = (gUDC.uDC + m_uDC)>>1;
+    // 母线电压同时维护多种滤波结果，比较显示值和控制值时应考虑不同的响应速度。
    	gUDC.uDCFilter = gUDC.uDCFilter - (gUDC.uDCFilter>>3) + (gUDC.uDC>>3);
     gUDC.uDCShow = Filter32(gUDC.uDC,gUDC.uDCShow);  // 用于键盘显示的母线电压
 	gUDC.uDCBigFilter = Filter128(gUDC.uDC,gUDC.uDCBigFilter);   // Wc = 1Hz; trise > 1ms
@@ -122,6 +126,7 @@ void GetCurrentInfo(void)
     gExcursionInfo.IuValue = m_Iu;                                  //用于参数辨识，参数辨识优化后将不再使用该变量                       
 	gShortGnd.ShortCur = Filter32(m_Iu, gShortGnd.ShortCur);
 	m_Iu = (m_Iu * gCurSamp.Coff) >> 3;//Q24,电机额定电流的标幺值
+	// U 相先在内部定标范围内限幅，V 相还要经过两通道间的比例校正。
 	m_Iu = __IQsat(m_Iu, C_MAX_PER, -C_MAX_PER);   
     
 	gExcursionInfo.Iv = (int)(ADC_IV - (Uint)32768);
@@ -134,6 +139,7 @@ void GetCurrentInfo(void)
     gIUVWQ24.U = m_Iu;                      /*不使用剔除毛刺滤波函数2011.05.07 L1082*/
     gIUVWQ24.V = m_Iv;
 
+	// 由三相电流之和为零重建 W 相，再对重建结果单独限幅。
 	gIUVWQ24.W = - (gIUVWQ24.U + gIUVWQ24.V);
 	gIUVWQ24.W = __IQsat(gIUVWQ24.W,C_MAX_PER,-C_MAX_PER);
 

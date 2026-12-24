@@ -1,3 +1,5 @@
+// 永磁同步电机的位置校正与弱磁控制。
+// 零位中断提供位置事件，弱磁分支结合计算值与调节量形成电流指令。
 /****************************************************************
 文件功能：处理同步机闭环矢量控制部分，弱磁等
 文件版本：同步机运行主程序相关
@@ -41,6 +43,7 @@ interrupt void PG_Zero_isr(void)
 		(*EQepRegs).QCLR.bit.INT = 1;
       	PieCtrlRegs.PIEACK.all = PIEACK_GROUP5;	// Acknowledge this interrupt
         EDIS;
+	    // 间隔不足或已有待处理的零位事件时直接返回，保留上次锁存的位置。
 	    if((gIPMZero.zFilterCnt < 4)||(gIPMPos.ZIntFlag == 1))            // Z 信号的滤波处理，要求两个Z间隔超过8ms(7500rpm),或者如果主中断正在计算位置，不进入Z中断
 		{
 			return;
@@ -584,6 +587,7 @@ s32 PmsmFwcMixMethod(void)
     {
         gPmFluxWeak.AdId = 0;
     }
+    // 将计算得到的 d 轴给定与弱磁调节量叠加，检查限幅时应看合成结果。
     m_s32 = m_IdCal + gPmFluxWeak.AdId;	
     m_s32 = Min(m_s32,0);
     m_s32 = Max(m_s32,(s32)(-gPmFluxWeak.IdMax));	 

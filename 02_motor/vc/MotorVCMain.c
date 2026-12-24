@@ -1,3 +1,4 @@
+// 速度环根据速度偏差生成受限给定，电流环分别处理 M、T 轴。两环使用各自的调节器状态和定标。
 /****************************************************************
 文件功能：矢量控制的主要程序部分
 文件版本： 
@@ -379,6 +380,7 @@ void VcAsrControl(void)
 {
 	s32 m_Long,m_Deta;
        
+	// 按反馈转速的符号分配正负转矩限值，反转时上下限使用的幅值互换。
 	if(gRotorSpeed.SpeedApply >= 0)
     {
         gAsr.Asr.Max = gAsr.PosTorqueLimit;
@@ -390,6 +392,7 @@ void VcAsrControl(void)
         gAsr.Asr.Min = -gAsr.PosTorqueLimit;
 	}
 	m_Long = (s32)gMainCmd.FreqSetApply - (s32)gRotorSpeed.SpeedApply;  ///Q15
+    // 先限制速度偏差，后面还会根据本轮转矩约束限制调节结果。
     gAsr.Asr.Deta = __IQsat(m_Long, 16383, -16383);
 
 	if((gSubCommand.bit.VCFolFlag == 1)&&(1 == gMainCmd.Command.bit.TorqueCtl))
@@ -427,6 +430,7 @@ void VcAsrControl(void)
         m_Deta = ((long)gVCPar.TorMasToFol<<12)/1000;// 1位小数点，以电机额定电流为基值的百分比
         m_Deta = (gVCPar.AsrOut>>12) + m_Deta;
         m_Deta = __IQsat(m_Deta,gAsr.Asr.Max,gAsr.Asr.Min);
+        // 左移 12 位将限幅后的转矩分量对齐到电流环的 Q24 给定。
         gIMTSet.T = m_Deta<<12;      
     }
     else
@@ -581,6 +585,7 @@ void VCCsrControl(void)
 // Csr axis-M
     gImAcrQ24.Max = ((s32)m_MaxVolt << 12);
     gImAcrQ24.Min = - gImAcrQ24.Max;
+    // 两轴均用本轮应用的给定减去 Q24 反馈，各自的 PID32 独立保留积分量。
     gImAcrQ24.Deta = gIMTSetApply.M - gIMTQ24.M;   
     
     PID32(&gImAcrQ24);

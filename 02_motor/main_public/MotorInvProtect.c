@@ -1,3 +1,5 @@
+// Motor 侧软件保护分别维护过载、缺相和限流等状态。
+// 故障位可同时置位，功能层负责选择要显示的故障。
 /************************************************************
 文件功能:电机和变频器保护程序
 文件版本： 
@@ -222,6 +224,7 @@ void InvDeviceControl(void)
 {
 	SoftWareErrorDeal();				//出错处理
 	TemperatureCheck();					//温度检查
+	// 输出和输入缺相使用不同判据，两项检测都在本轮保护处理中执行。
 	OutputPhaseLoseDetect();			//输出缺相检测
 	InputPhaseLoseDetect();				//输入缺相检测
 	ControlFan();						//风扇控制
@@ -248,6 +251,7 @@ void SoftWareErrorDeal(void)
 	{
 	    DINT;
 		DisableDrive();
+		// 按位并入过流故障，保留此前已经置位的其他保护标志。
 		gError.ErrorCode.all |= ERROR_OVER_CUR;
         gError.ErrorInfo[0].bit.Fault1 = 2;
 		gLineCur.ErrorShow = gLineCur.CurPer;
@@ -291,6 +295,7 @@ void SoftWareErrorDeal(void)
         (gError.LastErrorCode != gError.ErrorCode.all) && 
         (gError.ErrorCode.all != 0))
 	{
+	    // 记录变化后的故障字，持续存在且位图未变的故障不会重复进入这一分支。
 	    gError.LastErrorCode = gError.ErrorCode.all;
         if(0 != gError.ErrorCode.all)
         {
@@ -882,6 +887,7 @@ void CBCLimitCurProtect(void)
 	m_CurW = abs(m_CurW);
     
 	//开始判断是否有一相持续大电流超过5秒
+	// 各相超限时独立累加，未超限时计数减半，短时回落仍保留部分历史。
 	if(m_CurU > 9267)	gCBCProtect.CntU++;             // 9267 = 4096 * 1.414 * 1.6
 	else				gCBCProtect.CntU = gCBCProtect.CntU>>1;
 	gCBCProtect.CntU = (gCBCProtect.CntU > 3000)?3000:gCBCProtect.CntU;

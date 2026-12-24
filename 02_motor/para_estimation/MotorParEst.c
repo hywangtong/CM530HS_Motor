@@ -1,3 +1,5 @@
+// 先按 TuneType 安排辨识序列，再按当前步骤执行。
+// 位置、零点和反电势等具体算法见 MotorPmsmParEst.c。
 /****************************************************************
 文件功能: 异步机和同步机参数辨识公共变量和函数定义
 文件版本： 
@@ -82,6 +84,7 @@ void EndOfParIdentify(void);
 void RunCaseGetPar(void)
 {    
 // 故障或者功能停止调谐则停止
+	// 每次推进前重新检查故障与启动位，撤销启动也会中断当前辨识。
 	if((gError.ErrorCode.all != 0) || (gMainCmd.Command.bit.Start == 0))
 	{
 		DisableDrive();
@@ -125,6 +128,7 @@ void RunCaseGetPar(void)
             break;            
     }
     
+    // 本步执行后更新辨识回传区，功能层另行决定何时写回功能码。
     ParSendTune();    
 }
 
@@ -171,6 +175,7 @@ void PrepareParForTune(void)
     gIPMZero.DetectCnt = 0;                 // must be initiated
     gGetParVarable.QtEstDelay = 0;
             
+    // 此处选择整套辨识流程，与运行时逐步分派的步骤枚举分开。
     switch(gGetParVarable.TuneType)
     {
         case TUNE_PM_COMP_LOAD:
