@@ -248,6 +248,8 @@ extern void VcCalABVolt(void);
 extern void PrepImCsrPara(void);
 // 准备同步机电流环参数。
 extern void PrepPmsmCsrPrar(void);
+extern volatile Uint gPmIqSatEnable;
+extern volatile Uint gPmIqSatRatioQ14[9];
 // 准备电流调节器参数。
 extern void PrepareCsrPara(void);
 // 对 M、T 轴电流偏差分别执行定点调节。

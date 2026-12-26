@@ -97,6 +97,8 @@ extern void PmsmSvcCalFc(void);
 //extern void ResetParForPmsmSvc(void);
 // 用电压和反馈电流更新转速及位置估计。
 extern void PmsmSvcCtrl(void);
+extern volatile Uint gSvcIqCapture;
+extern void CaptureSvcIq(s32 tsPer);
 // 生成低速运行所需的励磁电流。
 extern void PmsmSvcCalImForLowSpeed();
 

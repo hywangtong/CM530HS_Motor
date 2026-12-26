@@ -39,6 +39,7 @@ void InitForMotorApp(void)
 	gMainStatus.RunStep = STATUS_LOW_POWER;	//主步骤
 	gMainStatus.SubStep = 1;				//辅步骤
 	gMainStatus.ParaCalTimes = 0;
+    gPmIqSatEnable = 0;
 	gError.LastErrorCode = gError.ErrorCode.all;
 	//gMainStatus.StatusWord.all = 0;
 	gCBCProtect.EnableFlag = 1;				//默认启动逐波限流功能

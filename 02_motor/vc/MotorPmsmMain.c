@@ -35,6 +35,49 @@ PM_FW_OUT	            gPMFwOut;
 // gPmFluxWeak  永磁电机弱磁调节量、积分历史和限幅参数。
 PMSM_FLUX_WEAK_STRUCT   gPmFluxWeak;
 
+// CCS停机标定：先关闭补偿，按0~200%额定电流、间隔25%填写增量电感比(Q14)。
+// 低电流整定点为1.0，默认全表等增益。更换电机后需重新标定。
+volatile Uint gPmIqSatEnable = 0;
+volatile Uint gPmIqSatRatioQ14[9] =
+{
+    16384, 16384, 16384, 16384, 16384, 16384, 16384, 16384, 16384
+};
+
+// 交轴增量电感标幺值，Q13基准乘Q14电感比，保留Q27精度。
+volatile u32 gPmLqDiffQ27;
+
+static u32 PmLookupLqDiff(s16 iq, Uint lqBaseQ13)
+{
+    s32 x = (s32)iq;
+    Uint index, frac, left, right, ratio;
+
+    if (x < 0) x = -x;
+
+    // Q12每段宽1024，高位直接寻址，低10位为段内插值权重。
+    if (x >= 8192L)
+    {
+        index = 7;
+        frac = 1024;  // 200%及以上取末点，避免访问表外
+    }
+    else
+    {
+        index = (Uint)x >> 10;
+        frac = (Uint)x & 0x03FFU;
+    }
+
+    left = gPmIqSatRatioQ14[index];
+    right = gPmIqSatRatioQ14[index + 1];
+    // 仅校验当前区间，异常时回退至基准电感。
+    if ((left > 16384) || (right == 0) || (right > left)
+        || ((index == 0) && (left != 16384)))
+    {
+        return (u32)lqBaseQ13 << 14;
+    }
+
+    ratio = (Uint)(left + ((((s32)right - left) * frac + 512L) >> 10));
+    return (u32)lqBaseQ13 * ratio;
+}
+
 s16  PmsmMaxTorqCtrl(void);
 s16  PmsmFwcCalMethod(void);
 extern void ADCEndIsrTune_POLSE_POS(void);
@@ -367,6 +410,17 @@ void PrepPmsmCsrPrar()
     // temp  计算中间值，按 32767L - gMotorInfo.FreqPer 求得。
     long    ImKp, ImKi, ItKp, ItKi, temp;
     int     sGain;  // 积分调整倍数
+    Uint    lqBaseQ13 = gMotorExtPer.LQ;
+    u32     lqBaseQ27 = (u32)lqBaseQ13 << 14;
+    u32     lqDiffQ27 = lqBaseQ27;
+
+    // 只更新电流环使用的增量电感，保留其他模块的基准LQ。
+    if ((gPmIqSatEnable == 1) && (gMainStatus.RunStep == STATUS_RUN)
+        && ((gCtrMotorType == SYNC_SVC) || (gCtrMotorType == SYNC_FVC)))
+    {
+        lqDiffQ27 = PmLookupLqDiff((s16)gIMTQ12.T, lqBaseQ13);
+    }
+    gPmLqDiffQ27 = lqDiffQ27;
     
 // 同步机根据载波调整电流环参数
 	///if(2 == gBasePar.FcCoff)
@@ -385,6 +439,12 @@ void PrepPmsmCsrPrar()
 	    ItKi = gVCPar.AcrItKi;	    
 	}
 	
+    // 载波折算后的交轴Kp按增量电感与基准电感之比调整。
+    if ((lqBaseQ27 != 0) && (lqDiffQ27 != lqBaseQ27))
+    {
+        ItKp = (s32)(((llong)ItKp * lqDiffQ27 + (lqBaseQ27 >> 1)) / lqBaseQ27);
+    }
+
     if(gFluxWeak.AbsFrqLpf <= gMotorInfo.FreqPer)
     {
         gImAcrQ24.KI = ImKi;
