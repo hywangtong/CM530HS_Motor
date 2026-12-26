@@ -281,7 +281,6 @@ void PmsmSvcCtrl(void)
     gPmsmRotorPosEst.IdLast = m_Id;
     gPmsmRotorPosEst.IqLast = m_Iq;
     gPmsmRotorPosEst.UdLast = m_Ud;
-    if (gSvcIqCapture) CaptureSvcIq(m_TsPer);
     gPmsmRotorPosEst.UqLast = m_Uq;   
 }
 
