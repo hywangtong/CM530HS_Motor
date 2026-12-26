@@ -88,11 +88,20 @@ void cm530_set_encoder(uint32_t count, uint16_t timer, uint16_t period)
 
 int cm530_index(void)
 {
-    if (!initialized || !PieCtrlRegs.PIEIER5.bit.INTx1 ||
-        PieVectTable.EQEP1_INT != PG_Zero_isr)
+    if (!initialized || !EQep1Regs.QEPCTL.bit.QPEN)
         return -1;
     EQep1Regs.QPOSILAT = EQep1Regs.QPOSCNT;
+    EQep1Regs.QFLG.bit.IEL = 1;
+    if (!EQep1Regs.QEINT.bit.IEL || !PieCtrlRegs.PIEIER5.bit.INTx1)
+        return 0;
+    if (PieVectTable.EQEP1_INT != PG_Zero_isr)
+        return -1;
+    EQep1Regs.QFLG.bit.INT = 1;
+    EQep1Regs.QCLR.all = 0;
     PieVectTable.EQEP1_INT();
+    /* Apply the ISR's write-one-to-clear on the plain PC register mock. */
+    EQep1Regs.QFLG.all &= ~EQep1Regs.QCLR.all;
+    EQep1Regs.QCLR.all = 0;
     return 0;
 }
 
@@ -166,19 +175,35 @@ int cm530_init(const char *image)
     return 0;
 }
 
-static void advance(uint64_t target)
+static Cm530Advance callback;
+static void *context;
+
+void cm530_set_advance(Cm530Advance fn, void *arg)
 {
+    callback = fn;
+    context = arg;
+}
+
+static int advance(uint64_t target)
+{
+    if (callback && target > now) {
+        if (stopped)
+            return stopped;
+        stopped = callback(now, target, context);
+        if (stopped)
+            return stopped;
+    }
     now = target;
     CpuTimer1Regs.TIM.all = timer_start - (uint32_t)now;
+    return 0;
 }
 
 int cm530_step(void)
 {
     if (!initialized)
         return -1;
-    if (stopped)
+    if (stopped || advance(next_adc < next_slot ? next_adc : next_slot))
         return stopped;
-    advance(next_adc < next_slot ? next_adc : next_slot);
     if (now == next_adc) {
         EPwm1Regs.TBSTS.bit.CTRDIR = up;
         EPwm1Regs.TBCTR = up ? 0 : EPwm1Regs.TBPRD;
@@ -219,8 +244,7 @@ int cm530_run_us(uint64_t us)
         if (rc)
             return rc;
     }
-    advance(target);
-    return 0;
+    return advance(target);
 }
 
 void cm530_state(Cm530State *s)
