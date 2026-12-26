@@ -36,6 +36,12 @@ u16 gTestView,gTestView1;
 -------------------------主程序部分-----------------------------
 ****************************************************************/
 // 初始化两层应用后按倒计时差调度四个时隙。
+#ifdef CM530_PLATFORM_PC
+static Ulong m_BaseTime, m_DetaTime;
+static Uint m_LoopFlag;
+void pc_boot(void)
+{
+#else
 void main(void)
 {					
 	// m_BaseTime  下计数定时器的时隙基准。
@@ -44,6 +50,7 @@ void main(void)
 	// m_LoopFlag  自增后取低两位选择主循环时隙。
 	Uint  m_LoopFlag;
    
+#endif
    	InitSysCtrl();						// Step 1. Initialize System Control
    
    	InitInterrupt();					// Step 2. Initialize Interrupt service program:
@@ -62,8 +69,15 @@ void main(void)
 	m_LoopFlag = 2;
 	m_BaseTime = GetTime();
     
+#ifdef CM530_PLATFORM_PC
+}
+
+void pc_poll(void)
+{
+#else
   	while(1)							// Step 6. User Application function:
    	{
+#endif
 		m_DetaTime = m_BaseTime - GetTime();		
 		if(m_DetaTime >= C_TIME_05MS)	//判断0.5MS周期
         {            
@@ -140,7 +154,9 @@ void main(void)
 		// 这两个后台入口位于定时判断之外，调用间隔取决于本轮主循环耗时。
 		Main0msFunction();				//不等待循环－执行功能部分程序
 		Main0msMotor();					//不等待循环－执行电机控制部分程序
+#ifndef CM530_PLATFORM_PC
    	}
+#endif
 } 
 
 
